@@ -255,7 +255,12 @@ function AdminPageInner() {
     setReviewingId(paymentId);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
+      let token = sessionData.session?.access_token;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!token || !sessionData.session?.expires_at || sessionData.session.expires_at - nowSec < 60) {
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        token = refreshed.session?.access_token ?? token;
+      }
       if (!token) {
         toast.error("Session expired");
         return;

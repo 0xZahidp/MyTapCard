@@ -46,28 +46,57 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
     };
   }, []);
 
-  async function getAccessToken(): Promise<string | null> {
+  async function getAccessToken(forceRefresh = false): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
+    const session = data.session;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const isExpiring = !session?.expires_at || session.expires_at - nowSec < 60;
+
+    if (forceRefresh || !session?.access_token || isExpiring) {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      return refreshed.session?.access_token ?? session?.access_token ?? null;
+    }
+
+    return session.access_token;
+  }
+
+  async function authedFetch(url: string, body: unknown): Promise<Response> {
+    let token = await getAccessToken(false);
+    if (!token) {
+      throw new Error("Please sign in again to continue");
+    }
+
+    let res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (res.status === 401) {
+      token = await getAccessToken(true);
+      if (token) {
+        res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(body),
+        });
+      }
+    }
+
+    return res;
   }
 
   async function ensureOrder(): Promise<PaymentOrder | null> {
     if (binanceOrder) return binanceOrder;
     setCreatingOrder(true);
     try {
-      const token = await getAccessToken();
-      if (!token) {
-        toast.error("Please sign in again to continue");
-        return null;
-      }
-      const res = await fetch("/api/payments/create", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ method: "binance_pay" }),
-      });
+      const res = await authedFetch("/api/payments/create", { method: "binance_pay" });
       const json = (await res.json()) as { ok?: boolean; payment?: PaymentOrder; error?: string };
       if (!res.ok || !json.payment) {
         toast.error(json.error || "Could not initialize payment order");
@@ -75,8 +104,8 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
       }
       setBinanceOrder(json.payment);
       return json.payment;
-    } catch {
-      toast.error("Network error while creating payment order");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Network error while creating payment order");
       return null;
     } finally {
       setCreatingOrder(false);
@@ -92,17 +121,10 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
     toast.success(`${label} copied`);
   }
 
-  async function verifyBinanceOnce(paymentId: string, token: string) {
-    const res = await fetch("/api/payments/verify-binance", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        paymentId,
-        submittedTxId: binanceTxId.trim() || undefined,
-      }),
+  async function verifyBinanceOnce(paymentId: string) {
+    const res = await authedFetch("/api/payments/verify-binance", {
+      paymentId,
+      submittedTxId: binanceTxId.trim() || undefined,
     });
     return (await res.json()) as {
       ok?: boolean;
@@ -117,12 +139,6 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
     const order = binanceOrder ?? (await ensureOrder());
     if (!order) return;
 
-    const token = await getAccessToken();
-    if (!token) {
-      toast.error("Session expired. Please sign in again.");
-      return;
-    }
-
     setVerifyingBinance(true);
     setPollStatus("Checking Binance Pay transactions…");
 
@@ -130,7 +146,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
       const maxAttempts = 4;
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         if (cancelledRef.current) return;
-        const result = await verifyBinanceOnce(order.id, token);
+        const result = await verifyBinanceOnce(order.id);
 
         if (result.ok && result.matched) {
           setPollStatus(null);
@@ -178,22 +194,32 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
         )}
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-[176px_1fr]">
-        <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-background p-3">
+      <div className="mt-4 grid gap-4 sm:grid-cols-[192px_1fr]">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-500/25 bg-[#0B0E11] p-2.5 shadow-soft">
           {!qrMissing ? (
-            <img
-              src="/binance.jpg"
-              alt="Binance Pay QR Code"
-              onError={() => setQrMissing(true)}
-              className="h-36 w-36 rounded-lg object-contain"
-            />
+            <a
+              href="/binance.jpg"
+              target="_blank"
+              rel="noreferrer"
+              title="Click to open full-size QR"
+              className="block overflow-hidden rounded-xl"
+            >
+              <img
+                src="/binance.jpg"
+                alt="Binance Pay QR Code"
+                onError={() => setQrMissing(true)}
+                className="w-40 rounded-xl object-cover"
+              />
+            </a>
           ) : (
-            <div className="flex h-36 w-36 flex-col items-center justify-center rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
+            <div className="flex h-40 w-40 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-700 text-center text-xs text-zinc-400">
               <QrCode className="mb-1 h-7 w-7 opacity-60" />
               <span>Use Binance Pay ID</span>
             </div>
           )}
-          <span className="mt-2 text-[11px] text-muted-foreground">Scan in Binance App</span>
+          <span className="mt-2 text-[11px] font-medium text-amber-400/90">
+            Scan in Binance App (tap to enlarge)
+          </span>
         </div>
 
         <div className="space-y-3">
