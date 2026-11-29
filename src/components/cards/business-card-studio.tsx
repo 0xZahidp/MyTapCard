@@ -348,9 +348,9 @@ export function BusinessCardStudio({
   );
   // Phone starts from initialPhone without falling back to any fake dummy number!
   const [phone, setPhone] = useState(initialPhone?.trim() || "");
-  const [email, setEmail] = useState(initialEmail || (username ? `${username}@mytapcard.online` : ""));
+  const [email, setEmail] = useState(initialEmail || (username ? `${username}@mytapcard.space` : ""));
   const [website, setWebsite] = useState(
-    initialWebsite || (username ? `mytapcard.online/${username}` : "mytapcard.online")
+    initialWebsite || (username ? `mytapcard.space/${username}` : "mytapcard.space")
   );
 
   useEffect(() => {
@@ -650,7 +650,7 @@ export function BusinessCardStudio({
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(7.5);
     pdf.setTextColor(t.pdfBackText[0], t.pdfBackText[1], t.pdfBackText[2]);
-    pdf.text(`mytapcard.online/@${username}`, x + w / 2, y + 41, {
+    pdf.text(`mytapcard.space/@${username}`, x + w / 2, y + 41, {
       align: "center",
     });
 
@@ -763,7 +763,7 @@ export function BusinessCardStudio({
 
         ctx.fillStyle = rgbToHex(theme.pdfBackText);
         ctx.font = "bold 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        ctx.fillText(`mytapcard.online/@${username}`, width / 2, 510);
+        ctx.fillText(`mytapcard.space/@${username}`, width / 2, 510);
 
         ctx.fillStyle = rgbToHex(theme.pdfSubtext);
         ctx.font = "400 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
@@ -980,7 +980,7 @@ export function BusinessCardStudio({
                     style={{ color: theme.backText }}
                     className="text-xs font-bold tracking-tight sm:text-sm"
                   >
-                    mytapcard.online/@{username}
+                    mytapcard.space/@{username}
                   </p>
                   <p
                     style={{ color: theme.frontSubtext }}

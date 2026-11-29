@@ -104,9 +104,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Next-generation digital business card. Share your profile, contacts, links, and payment options with a single NFC tap or QR scan.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.mytapcard.online/" },
-      { property: "og:image", content: "https://www.mytapcard.online/og-image.png" },
-      { property: "og:image:secure_url", content: "https://www.mytapcard.online/og-image.png" },
+      { property: "og:url", content: "https://mytapcard.space/" },
+      { property: "og:image", content: "https://mytapcard.space/og-image.png" },
+      { property: "og:image:secure_url", content: "https://mytapcard.space/og-image.png" },
       { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
@@ -126,14 +126,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Build a polished digital profile and share it instantly with a link, QR code, or NFC tap card.",
       },
-      { name: "twitter:image", content: "https://www.mytapcard.online/og-image.png" },
+      { name: "twitter:image", content: "https://mytapcard.space/og-image.png" },
       { name: "twitter:image:alt", content: "MyTapCard — Digital Business Card Preview" },
     ],
     links: [
       { rel: "icon", href: "/favicon.ico" },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "stylesheet", href: appCss },
-      { rel: "canonical", href: "https://www.mytapcard.online/" },
+      { rel: "canonical", href: "https://mytapcard.space/" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -149,23 +149,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@graph": [
             {
               "@type": "WebSite",
-              "@id": "https://www.mytapcard.online/#website",
-              url: "https://www.mytapcard.online/",
+              "@id": "https://mytapcard.space/#website",
+              url: "https://mytapcard.space/",
               name: "MyTapCard",
               description: "Next-generation digital business card and contactless identity platform",
               inLanguage: "en-US",
               publisher: {
-                "@id": "https://www.mytapcard.online/#organization",
+                "@id": "https://mytapcard.space/#organization",
               },
             },
             {
               "@type": "Organization",
-              "@id": "https://www.mytapcard.online/#organization",
+              "@id": "https://mytapcard.space/#organization",
               name: "MyTapCard",
-              url: "https://www.mytapcard.online/",
+              url: "https://mytapcard.space/",
               logo: {
                 "@type": "ImageObject",
-                url: "https://www.mytapcard.online/og-image.png",
+                url: "https://mytapcard.space/og-image.png",
               },
               founder: {
                 "@type": "Person",

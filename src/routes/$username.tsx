@@ -79,8 +79,8 @@ export const Route = createFileRoute("/$username")({
     const bio =
       loaderData.profile.bio ||
       `Connect with ${name} on MyTapCard. Tap to view links, save contact info to your phone, or scan the QR code.`;
-    const avatar = loaderData.profile.avatar_url || "https://www.mytapcard.online/og-image.png";
-    const canonicalUrl = `https://www.mytapcard.online/${username}`;
+    const avatar = loaderData.profile.avatar_url || "https://mytapcard.space/og-image.png";
+    const canonicalUrl = `https://mytapcard.space/${username}`;
     const socialLinks = loaderData.links
       .map((l: any) => l.value)
       .filter((v: string) => typeof v === "string" && /^https?:\/\//i.test(v));

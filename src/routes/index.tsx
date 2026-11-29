@@ -44,8 +44,8 @@ export const Route = createFileRoute("/")({
           "Create a polished profile, organize every link, and share it instantly with dynamic QR or contactless NFC tap.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.mytapcard.online/" },
-      { property: "og:image", content: "https://www.mytapcard.online/og-image.png" },
+      { property: "og:url", content: "https://mytapcard.space/" },
+      { property: "og:image", content: "https://mytapcard.space/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "MyTapCard — Digital Business Card, NFC & QR Profile" },
       {
@@ -53,9 +53,9 @@ export const Route = createFileRoute("/")({
         content:
           "Share contact info, social channels, and payment details in a single tap with MyTapCard.",
       },
-      { name: "twitter:image", content: "https://www.mytapcard.online/og-image.png" },
+      { name: "twitter:image", content: "https://mytapcard.space/og-image.png" },
     ],
-    links: [{ rel: "canonical", href: "https://www.mytapcard.online/" }],
+    links: [{ rel: "canonical", href: "https://mytapcard.space/" }],
     scripts: [
       {
         type: "application/ld+json",
@@ -74,7 +74,7 @@ export const Route = createFileRoute("/")({
               },
               description:
                 "Next-generation digital business card and contactless identity platform with NFC tap and dynamic QR code sharing.",
-              url: "https://www.mytapcard.online/",
+              url: "https://mytapcard.space/",
             },
             {
               "@type": "FAQPage",
@@ -515,8 +515,8 @@ function Pricing() {
         <PlanCard
           highlighted
           name="Pro"
-          price="$5"
-          period="/mo"
+          price="৳500"
+          period="/yr"
           features={[
             "Everything in Free",
             "Remove branding",

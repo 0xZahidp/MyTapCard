@@ -1,6 +1,6 @@
 # ==============================================================================
 # MyTapCard Robots Configuration
-# https://www.mytapcard.online
+# https://mytapcard.space
 # ==============================================================================
 
 User-agent: *
@@ -43,4 +43,4 @@ Disallow: /settings
 Disallow: /admin
 
 # Canonical Sitemap Location
-Sitemap: https://www.mytapcard.online/sitemap.xml
+Sitemap: https://mytapcard.space/sitemap.xml

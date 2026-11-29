@@ -30,6 +30,9 @@ dist-ssr
 credentials.json
 service-account*.json
 
+# Local exports (user emails, dry-run logs)
+exports/
+
 # SQLite & local databases
 *.sqlite
 *.db
