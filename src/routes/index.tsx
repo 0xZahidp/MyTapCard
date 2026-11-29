@@ -515,8 +515,8 @@ function Pricing() {
         <PlanCard
           highlighted
           name="Pro"
-          price="৳500"
-          period="/yr"
+          price="৳500 / $5"
+          period="/yr (BDT / USD)"
           features={[
             "Everything in Free",
             "Remove branding",

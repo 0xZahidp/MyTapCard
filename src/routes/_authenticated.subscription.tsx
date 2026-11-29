@@ -14,14 +14,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Crown, Check, Clock, Sparkles, ShieldCheck, X, Repeat, Ban, Copy } from "lucide-react";
+import {
+  InternationalCheckout,
+  type PaymentOrder,
+} from "@/components/payments/international-checkout";
 
 export const Route = createFileRoute("/_authenticated/subscription")({
   head: () => ({ meta: [{ title: "Subscription — MyTapCard" }] }),
   component: SubscriptionPage,
 });
 
-const PLAN_PRICE = 500;
-const PLAN_CURRENCY = "BDT";
+const PLAN_PRICES = {
+  BDT: { amount: 500, currency: "BDT", label: "500 BDT", region: "Bangladesh" },
+  USD: { amount: 5, currency: "USD", label: "$5 USD", region: "International" },
+} as const;
+type PlanCurrency = keyof typeof PLAN_PRICES;
 const PLAN_DAYS = 365;
 
 interface Profile {
@@ -57,9 +64,11 @@ function SubscriptionPage() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [requests, setRequests] = useState<Req[]>([]);
+  const [intlPayments, setIntlPayments] = useState<PaymentOrder[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeKind, setActiveKind] = useState<"buy" | "extend" | "cancel" | null>(null);
+  const [planCurrency, setPlanCurrency] = useState<PlanCurrency>("BDT");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [message, setMessage] = useState("");
   const [paymentRef, setPaymentRef] = useState("");
@@ -68,7 +77,7 @@ function SubscriptionPage() {
 
   async function reload() {
     if (!user) return;
-    const [{ data: p }, { data: r }, { data: pm }] = await Promise.all([
+    const [{ data: p }, { data: r }, { data: pm }, { data: intl }] = await Promise.all([
       supabase
         .from("profiles")
         .select("is_pro, pro_until" as any)
@@ -84,9 +93,15 @@ function SubscriptionPage() {
         .select("id, method, label, account, instructions")
         .eq("enabled", true)
         .order("position"),
+      supabase
+        .from("payments" as any)
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
     ]);
     setProfile((p as any) ?? { is_pro: false, pro_until: null });
     setRequests(((r as any[]) ?? []) as Req[]);
+    setIntlPayments(((intl as any[]) ?? []) as PaymentOrder[]);
     const methods = ((pm as any[]) ?? []) as PaymentMethod[];
     setPaymentMethods(methods);
     setPaymentMethod((current) => current || methods[0]?.method || "");
@@ -143,8 +158,8 @@ function SubscriptionPage() {
             ]
               .filter(Boolean)
               .join("\n"),
-      amount: activeKind === "cancel" ? null : PLAN_PRICE,
-      currency: activeKind === "cancel" ? null : PLAN_CURRENCY,
+      amount: activeKind === "cancel" ? null : PLAN_PRICES[planCurrency].amount,
+      currency: activeKind === "cancel" ? null : PLAN_PRICES[planCurrency].currency,
       payment_ref: activeKind === "cancel" ? null : paymentRef.trim(),
     } as any);
     setSubmitting(false);
@@ -190,7 +205,7 @@ function SubscriptionPage() {
             </div>
           </div>
           <Badge variant="secondary" className="bg-white/15 text-primary-foreground">
-            {PLAN_PRICE} {PLAN_CURRENCY} / year
+            500 BDT or $5 USD / year
           </Badge>
         </div>
       </section>
@@ -201,7 +216,7 @@ function SubscriptionPage() {
           icon={Crown}
           title="Buy Pro"
           desc="Unlock all Pro features for a full year."
-          price={`${PLAN_PRICE} ${PLAN_CURRENCY}`}
+          price="500 BDT / $5"
           sub="365 days"
           variant="hero"
           disabled={isPro || pendingKinds.has("buy")}
@@ -212,7 +227,7 @@ function SubscriptionPage() {
           icon={Repeat}
           title="Extend Pro"
           desc="Add another year to your current plan."
-          price={`+${PLAN_PRICE} ${PLAN_CURRENCY}`}
+          price="+500 BDT / $5"
           sub="+365 days"
           variant="default"
           disabled={pendingKinds.has("extend")}
@@ -255,81 +270,109 @@ function SubscriptionPage() {
 
           {activeKind !== "cancel" && (
             <div className="mb-4 rounded-2xl border border-border bg-secondary/40 p-4 text-sm">
-              <div className="font-semibold">How to pay</div>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
-                <li>
-                  Choose a payment method and send{" "}
-                  <strong>
-                    {PLAN_PRICE} {PLAN_CURRENCY}
-                  </strong>
-                  .
-                </li>
-                <li>Copy the transaction ID (TrxID) from the confirmation SMS.</li>
-                <li>
-                  Paste it below and submit — your Pro is activated once an admin approves it.
-                </li>
-              </ol>
-              <div className="mt-3 grid gap-3 sm:grid-cols-[180px_1fr]">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Payment method
-                  </label>
-                  <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                    <SelectTrigger className="bg-background">
-                      <SelectValue placeholder="Choose method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {paymentMethods.map((method) => (
-                        <SelectItem key={method.id} value={method.method}>
-                          {method.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Copy number / address
-                  </label>
-                  <div className="flex overflow-hidden rounded-md border border-border bg-background">
-                    <input
-                      readOnly
-                      value={selectedPayment?.account ?? ""}
-                      placeholder="Choose a payment method"
-                      className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
-                    />
-                    <Button
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="font-semibold">Choose currency &amp; method</div>
+                <div className="inline-flex rounded-lg border border-border bg-background p-1">
+                  {(["BDT", "USD"] as const).map((curr) => (
+                    <button
+                      key={curr}
                       type="button"
-                      variant="ghost"
-                      className="rounded-none border-l border-border"
-                      disabled={!selectedPayment?.account}
-                      onClick={() => {
-                        if (!selectedPayment?.account) return;
-                        navigator.clipboard.writeText(selectedPayment.account);
-                        toast.success(`${selectedPayment.label} copied`);
-                      }}
+                      onClick={() => setPlanCurrency(curr)}
+                      className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                        planCurrency === curr
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
                     >
-                      <Copy className="h-4 w-4" /> Copy
-                    </Button>
-                  </div>
-                  {selectedPayment?.instructions && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {selectedPayment.instructions}
-                    </p>
-                  )}
+                      {PLAN_PRICES[curr].label} ({PLAN_PRICES[curr].region})
+                    </button>
+                  ))}
                 </div>
               </div>
-              <div className="mt-3">
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Transaction / Reference ID
-                </label>
-                <input
-                  value={paymentRef}
-                  onChange={(e) => setPaymentRef(e.target.value)}
-                  placeholder="e.g. 9HK4A2B7"
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              {planCurrency === "USD" && user ? (
+                <InternationalCheckout
+                  userId={user.id}
+                  onCompleted={() => {
+                    setActiveKind(null);
+                    reload();
+                  }}
+                  onSubmitted={() => reload()}
                 />
-              </div>
+              ) : (
+                <>
+                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+                    <li>
+                      Choose a payment method and send{" "}
+                      <strong>{PLAN_PRICES[planCurrency].label}</strong> (for {PLAN_DAYS} days).
+                    </li>
+                    <li>Copy the transaction ID (TrxID) from the confirmation SMS.</li>
+                    <li>
+                      Paste it below and submit — your Pro is activated once an admin approves it.
+                    </li>
+                  </ol>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[180px_1fr]">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Payment method
+                      </label>
+                      <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                        <SelectTrigger className="bg-background">
+                          <SelectValue placeholder="Choose method" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {paymentMethods.map((method) => (
+                            <SelectItem key={method.id} value={method.method}>
+                              {method.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Copy number / address
+                      </label>
+                      <div className="flex overflow-hidden rounded-md border border-border bg-background">
+                        <input
+                          readOnly
+                          value={selectedPayment?.account ?? ""}
+                          placeholder="Choose a payment method"
+                          className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="rounded-none border-l border-border"
+                          disabled={!selectedPayment?.account}
+                          onClick={() => {
+                            if (!selectedPayment?.account) return;
+                            navigator.clipboard.writeText(selectedPayment.account);
+                            toast.success(`${selectedPayment.label} copied`);
+                          }}
+                        >
+                          <Copy className="h-4 w-4" /> Copy
+                        </Button>
+                      </div>
+                      {selectedPayment?.instructions && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {selectedPayment.instructions}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-3">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Transaction / Reference ID
+                    </label>
+                    <input
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="e.g. 9HK4A2B7"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </div>
+                </>
+              )}
             </div>
           )}
 
@@ -343,28 +386,80 @@ function SubscriptionPage() {
             </div>
           )}
 
-          <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Note (optional)
-          </label>
-          <Textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={
-              activeKind === "cancel" ? "Reason for cancelling…" : "Anything we should know…"
-            }
-            rows={3}
-          />
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setActiveKind(null)}>
-              Back
-            </Button>
-            <Button
-              variant={activeKind === "cancel" ? "destructive" : "hero"}
-              onClick={submit}
-              disabled={submitting}
-            >
-              {submitting ? "Submitting…" : `Submit ${KIND_LABEL[activeKind].label}`}
-            </Button>
+          {(activeKind === "cancel" || planCurrency === "BDT") && (
+            <>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Note (optional)
+              </label>
+              <Textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={
+                  activeKind === "cancel" ? "Reason for cancelling…" : "Anything we should know…"
+                }
+                rows={3}
+              />
+              <div className="mt-4 flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setActiveKind(null)}>
+                  Back
+                </Button>
+                <Button
+                  variant={activeKind === "cancel" ? "destructive" : "hero"}
+                  onClick={submit}
+                  disabled={submitting}
+                >
+                  {submitting ? "Submitting…" : `Submit ${KIND_LABEL[activeKind].label}`}
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* International payments history */}
+      {intlPayments.length > 0 && (
+        <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+          <h2 className="mb-4 text-lg font-semibold">International payments</h2>
+          <div className="space-y-3">
+            {intlPayments.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border p-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 font-medium">
+                    <span className="font-mono text-xs">{p.order_id}</span>
+                    <span>· {p.method === "binance_pay" ? "Binance Pay" : "Wise Transfer"}</span>
+                    <span className="text-xs text-muted-foreground">
+                      · {Number(p.expected_amount).toFixed(2)} {p.currency}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {new Date(p.created_at).toLocaleString()}
+                    {p.submitted_tx_id && (
+                      <>
+                        {" "}
+                        · Ref: <span className="font-mono">{p.submitted_tx_id}</span>
+                      </>
+                    )}
+                  </div>
+                  {p.rejection_reason && (
+                    <p className="mt-1 text-xs text-destructive">Reason: {p.rejection_reason}</p>
+                  )}
+                </div>
+                <Badge
+                  variant={
+                    p.status === "completed"
+                      ? "default"
+                      : p.status === "rejected" || p.status === "expired"
+                        ? "destructive"
+                        : "secondary"
+                  }
+                >
+                  {p.status}
+                </Badge>
+              </div>
+            ))}
           </div>
         </section>
       )}

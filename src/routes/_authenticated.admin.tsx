@@ -134,6 +134,20 @@ interface ProPaymentMethod {
   enabled: boolean;
   position: number;
 }
+interface IntlPaymentRow {
+  id: string;
+  order_id: string;
+  user_id: string;
+  method: "binance_pay" | "wise";
+  currency: string;
+  expected_amount: number;
+  submitted_tx_id: string | null;
+  proof_url: string | null;
+  status: string;
+  rejection_reason: string | null;
+  verified_at: string | null;
+  created_at: string;
+}
 
 const PAGE_SIZE = 15;
 const PRO_DURATION_PRESETS = [
@@ -154,6 +168,9 @@ function AdminPage() {
 function AdminPageInner() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [requests, setRequests] = useState<ReqRow[]>([]);
+  const [intlPayments, setIntlPayments] = useState<IntlPaymentRow[]>([]);
+  const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<ProPaymentMethod[]>([]);
   const [referralCounts, setReferralCounts] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
@@ -164,33 +181,44 @@ function AdminPageInner() {
   const [adminIds, setAdminIds] = useState<Set<string>>(new Set());
 
   async function reload() {
-    const [{ data: us }, { data: rs }, { data: refs }, { data: rolesData }, { data: payments }] =
-      await Promise.all([
-        supabase
-          .from("profiles")
-          .select(
-            "id, display_name, username, is_pro, pro_until, created_at, referral_code, referred_by" as any,
-          )
-          .order("created_at", { ascending: false })
-          .limit(1000),
-        supabase
-          .from("pro_requests" as any)
-          .select(
-            "id, user_id, status, message, kind, amount, currency, payment_ref, created_at, reviewed_at",
-          )
-          .order("created_at", { ascending: false }),
-        supabase.from("referrals" as any).select("referrer_id"),
-        supabase
-          .from("user_roles" as any)
-          .select("user_id, role")
-          .eq("role", "admin"),
-        supabase
-          .from("pro_payment_methods" as any)
-          .select("id, method, label, account, instructions, enabled, position")
-          .order("position"),
-      ]);
+    const [
+      { data: us },
+      { data: rs },
+      { data: refs },
+      { data: rolesData },
+      { data: payments },
+      { data: intl },
+    ] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select(
+          "id, display_name, username, is_pro, pro_until, created_at, referral_code, referred_by" as any,
+        )
+        .order("created_at", { ascending: false })
+        .limit(1000),
+      supabase
+        .from("pro_requests" as any)
+        .select(
+          "id, user_id, status, message, kind, amount, currency, payment_ref, created_at, reviewed_at",
+        )
+        .order("created_at", { ascending: false }),
+      supabase.from("referrals" as any).select("referrer_id"),
+      supabase
+        .from("user_roles" as any)
+        .select("user_id, role")
+        .eq("role", "admin"),
+      supabase
+        .from("pro_payment_methods" as any)
+        .select("id, method, label, account, instructions, enabled, position")
+        .order("position"),
+      supabase
+        .from("payments" as any)
+        .select("*")
+        .order("created_at", { ascending: false }),
+    ]);
     setUsers(((us as any[]) ?? []) as UserRow[]);
     setRequests(((rs as any[]) ?? []) as ReqRow[]);
+    setIntlPayments(((intl as any[]) ?? []) as IntlPaymentRow[]);
     setPaymentMethods(((payments as any[]) ?? []) as ProPaymentMethod[]);
     const counts: Record<string, number> = {};
     for (const r of (refs as any[]) ?? []) counts[r.referrer_id] = (counts[r.referrer_id] ?? 0) + 1;
@@ -221,6 +249,38 @@ function AdminPageInner() {
     else {
       toast.success("Rejected");
       reload();
+    }
+  }
+  async function reviewIntlPayment(paymentId: string, action: "approve" | "reject") {
+    setReviewingId(paymentId);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        toast.error("Session expired");
+        return;
+      }
+      const res = await fetch("/api/payments/admin-review", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          paymentId,
+          action,
+          rejectionReason: action === "reject" ? rejectionReasons[paymentId] || "" : undefined,
+        }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        toast.error(json.error || "Failed to review payment");
+        return;
+      }
+      toast.success(action === "approve" ? "Payment approved & Pro activated" : "Payment rejected");
+      reload();
+    } finally {
+      setReviewingId(null);
     }
   }
   async function grantPro(uid: string) {
@@ -310,6 +370,103 @@ function AdminPageInner() {
 
   const pending = requests.filter((r) => r.status === "pending");
   const reviewed = requests.filter((r) => r.status !== "pending").slice(0, 10);
+  const pendingIntl = intlPayments.filter(
+    (p) => p.status === "pending" || p.status === "verifying",
+  );
+  const reviewedIntl = intlPayments
+    .filter((p) => p.status !== "pending" && p.status !== "verifying")
+    .slice(0, 10);
+
+  function renderIntlPaymentRow(p: IntlPaymentRow) {
+    const u = userMap.get(p.user_id);
+    const isPending = p.status === "pending" || p.status === "verifying";
+    return (
+      <div key={p.id} className="rounded-2xl border border-border p-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-semibold">{p.order_id}</span>
+              <Badge variant="outline">
+                {p.method === "binance_pay" ? "Binance Pay" : "Wise Transfer"}
+              </Badge>
+              <span className="text-sm font-semibold">
+                {Number(p.expected_amount).toFixed(2)} {p.currency}
+              </span>
+            </div>
+            <div className="text-sm font-medium">
+              {u?.display_name ?? u?.username ?? p.user_id.slice(0, 8)}{" "}
+              {u?.username && (
+                <span className="text-xs text-muted-foreground">(@{u.username})</span>
+              )}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {new Date(p.created_at).toLocaleString()}
+              {p.submitted_tx_id && (
+                <>
+                  {" "}
+                  · Ref: <span className="font-mono">{p.submitted_tx_id}</span>
+                </>
+              )}
+            </div>
+            {p.proof_url && (
+              <div className="pt-1">
+                <a
+                  href={p.proof_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block overflow-hidden rounded-lg border border-border"
+                >
+                  <img
+                    src={p.proof_url}
+                    alt={`Receipt for ${p.order_id}`}
+                    className="h-24 w-auto max-w-[220px] object-cover"
+                  />
+                </a>
+              </div>
+            )}
+            {p.rejection_reason && (
+              <div className="text-xs text-destructive">Reason: {p.rejection_reason}</div>
+            )}
+          </div>
+
+          {isPending ? (
+            <div className="flex flex-col gap-2 sm:items-end">
+              <Input
+                value={rejectionReasons[p.id] ?? ""}
+                onChange={(e) =>
+                  setRejectionReasons((prev) => ({ ...prev, [p.id]: e.target.value }))
+                }
+                placeholder="Optional rejection reason…"
+                className="h-8 w-56 text-xs"
+              />
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="hero"
+                  disabled={reviewingId === p.id}
+                  onClick={() => reviewIntlPayment(p.id, "approve")}
+                >
+                  <Check className="h-4 w-4" /> Approve
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={reviewingId === p.id}
+                  onClick={() => reviewIntlPayment(p.id, "reject")}
+                >
+                  <X className="h-4 w-4" /> Reject
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Badge variant={p.status === "completed" ? "default" : "destructive"}>
+              {p.status}
+            </Badge>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   function renderRequestRow(r: ReqRow) {
     const u = userMap.get(r.user_id);
@@ -489,6 +646,31 @@ function AdminPageInner() {
             </div>
           )}
         </div>
+      </section>
+
+      <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold">International payments (Wise &amp; Binance Pay)</h2>
+            <p className="text-xs text-muted-foreground">
+              Review pending Wise receipts or manually override Binance Pay orders.
+            </p>
+          </div>
+          <Badge variant="secondary">{pendingIntl.length}</Badge>
+        </div>
+        {pendingIntl.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No pending international payments.</p>
+        ) : (
+          <div className="space-y-3">{pendingIntl.map(renderIntlPaymentRow)}</div>
+        )}
+        {reviewedIntl.length > 0 && (
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm text-muted-foreground">
+              Recently reviewed ({reviewedIntl.length})
+            </summary>
+            <div className="mt-3 space-y-3">{reviewedIntl.map(renderIntlPaymentRow)}</div>
+          </details>
+        )}
       </section>
 
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
