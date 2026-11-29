@@ -42,9 +42,7 @@ async function handleCreatePayment(request: Request): Promise<Response> {
     return jsonResponse({ ok: true, payment: existing });
   }
 
-  const baseAmount = 5;
-  const suffixCents = method === "binance_pay" ? randomInt(1, 99) : 0;
-  const expectedAmount = Number((baseAmount + suffixCents / 100).toFixed(2));
+  const expectedAmount = 5;
   const currency = method === "binance_pay" ? "USDT" : "USD";
 
   // Retry a few times in case of a rare order_id collision
