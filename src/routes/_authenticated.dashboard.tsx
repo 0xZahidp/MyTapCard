@@ -36,6 +36,7 @@ import {
   Download,
   Share2,
   ArrowRight,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -115,6 +116,10 @@ function DashboardPage() {
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [domainNoticeDismissed, setDomainNoticeDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("mytapcard_domain_notice_dismissed_v1") === "1";
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -281,6 +286,15 @@ function DashboardPage() {
     { to: "/settings", label: "Settings", icon: SettingsIcon, desc: "Security & Google" },
   ] as const;
 
+  const dismissDomainNotice = () => {
+    setDomainNoticeDismissed(true);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("mytapcard_domain_notice_dismissed_v1", "1");
+    }
+  };
+
+  const newDomainUrl = profile?.username ? `https://mytapcard.space/${profile.username}` : null;
+
   const handleCopyLink = () => {
     if (!publicUrl) return;
     navigator.clipboard.writeText(publicUrl);
@@ -344,6 +358,72 @@ function DashboardPage() {
           )}
         </div>
       </motion.header>
+
+      {/* Domain Migration Warning */}
+      {!domainNoticeDismissed && (
+        <motion.section
+          variants={itemVariants}
+          role="alert"
+          className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-soft dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="min-w-0 flex-1 text-sm">
+            <div className="font-semibold">
+              Domain Updated: Please update your shared link to mytapcard.space
+            </div>
+            <p className="mt-0.5 text-amber-900/85 dark:text-amber-200/85">
+              We are moving from <span className="font-mono font-medium">mytapcard.online</span>{" "}
+              (expiring January 21, 2027) to{" "}
+              <span className="font-mono font-semibold">mytapcard.space</span>. Please update any
+              shared links, social bios, and QR/NFC cards to use your new link
+              {newDomainUrl ? (
+                <>
+                  :{" "}
+                  <span className="font-mono font-semibold underline underline-offset-2">
+                    {newDomainUrl}
+                  </span>
+                </>
+              ) : (
+                "."
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {newDomainUrl && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100"
+                onClick={() => {
+                  navigator.clipboard.writeText(newDomainUrl);
+                  toast.success("New mytapcard.space link copied");
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" /> Copy New Link
+              </Button>
+            )}
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100"
+            >
+              <Link to="/share">Share &amp; QR</Link>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Dismiss domain notice"
+              onClick={dismissDomainNotice}
+              className="h-8 w-8 text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </motion.section>
+      )}
 
       {/* Pro Expiry Alert */}
       {showExpiryNotice && (
