@@ -1,0 +1,179 @@
+// Server-only Resend email client and branded HTML email builders.
+
+export interface SendEmailInput {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export interface SendEmailResult {
+  id: string;
+}
+
+function getEmailConfig() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
+
+  if (!apiKey || !from) {
+    const missing = [...(!apiKey ? ["RESEND_API_KEY"] : []), ...(!from ? ["EMAIL_FROM"] : [])];
+    throw new Error(`Missing email environment variable(s): ${missing.join(", ")}`);
+  }
+
+  return { apiKey, from };
+}
+
+/** Escape user-supplied strings before interpolating into HTML email templates. */
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/** Send a transactional email via the Resend REST API. */
+export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+  const { apiKey, from } = getEmailConfig();
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [input.to],
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+    }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Resend API error (${response.status}): ${body || response.statusText}`);
+  }
+
+  const data = (await response.json()) as { id?: string };
+  return { id: data.id ?? "unknown" };
+}
+
+export interface TrialEndingEmailParams {
+  displayName: string | null;
+  username: string | null;
+  daysRemaining: number;
+  proUntilIso: string;
+  appUrl: string;
+}
+
+/** Build the subject, HTML, and plain-text body for the 7-day trial ending email. */
+export function buildTrialEndingEmail(params: TrialEndingEmailParams): {
+  subject: string;
+  html: string;
+  text: string;
+} {
+  const baseUrl = params.appUrl.replace(/\/+$/, "");
+  const upgradeUrl = `${baseUrl}/subscription`;
+  const profileUrl = params.username
+    ? `${baseUrl}/${encodeURIComponent(params.username)}`
+    : baseUrl;
+
+  const name = params.displayName?.trim() || params.username?.trim() || "there";
+  const safeName = escapeHtml(name);
+  const safeUpgradeUrl = escapeHtml(upgradeUrl);
+  const safeProfileUrl = escapeHtml(profileUrl);
+
+  const dayLabel = params.daysRemaining === 1 ? "1 day" : `${params.daysRemaining} days`;
+  const formattedEndDate = new Date(params.proUntilIso).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+  const subject = `Your MyTapCard Pro trial ends in ${dayLabel} — keep your premium card`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f4f4f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f4f7;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+            <tr>
+              <td style="background:linear-gradient(135deg,#111827 0%,#312e81 100%);padding:28px 32px;text-align:left;">
+                <span style="display:inline-block;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c7d2fe;margin-bottom:8px;">MyTapCard Pro</span>
+                <h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">Your Pro trial ends in ${escapeHtml(dayLabel)}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">Hi ${safeName},</p>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">
+                  Your MyTapCard Pro trial is scheduled to end on <strong>${escapeHtml(formattedEndDate)}</strong>.
+                  Upgrade to Premium now to keep your digital card looking sharp without any interruption.
+                </p>
+
+                <div style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:18px 20px;margin:24px 0;">
+                  <p style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#4f46e5;">What you keep with Pro</p>
+                  <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:#374151;">
+                    <li>Custom short usernames (under 5 characters)</li>
+                    <li>Hide MyTapCard branding for a clean, white-label profile</li>
+                    <li>Verified badge &amp; full Business Card Studio exports</li>
+                    <li>Unlimited links, themes, and custom styling</li>
+                  </ul>
+                </div>
+
+                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0;">
+                  <tr>
+                    <td align="center" style="border-radius:10px;background-color:#4f46e5;">
+                      <a href="${safeUpgradeUrl}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">Upgrade to MyTapCard Pro</a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#6b7280;">
+                  Manage your subscription anytime at <a href="${safeUpgradeUrl}" style="color:#4f46e5;text-decoration:underline;">${safeUpgradeUrl}</a>.
+                </p>
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">
+                  Your public card: <a href="${safeProfileUrl}" style="color:#4f46e5;text-decoration:underline;">${safeProfileUrl}</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px;background-color:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.5;color:#9ca3af;">
+                You received this email because your MyTapCard Pro trial is ending soon.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const text = [
+    `Hi ${name},`,
+    "",
+    `Your MyTapCard Pro trial ends in ${dayLabel} (on ${formattedEndDate}).`,
+    "",
+    "Upgrade to MyTapCard Pro to keep:",
+    "- Custom short usernames (under 5 characters)",
+    "- Hidden MyTapCard branding for a clean, white-label profile",
+    "- Verified badge & full Business Card Studio exports",
+    "- Unlimited links, themes, and custom styling",
+    "",
+    `Upgrade now: ${upgradeUrl}`,
+    `Your card: ${profileUrl}`,
+  ].join("\n");
+
+  return { subject, html, text };
+}
