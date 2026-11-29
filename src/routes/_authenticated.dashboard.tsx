@@ -364,37 +364,49 @@ function DashboardPage() {
         <motion.section
           variants={itemVariants}
           role="alert"
-          className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-soft dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+          className="relative flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 pr-11 text-amber-950 shadow-soft dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between sm:pr-12"
         >
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div className="min-w-0 flex-1 text-sm">
-            <div className="font-semibold">
-              Domain Updated: Please update your shared link to mytapcard.space
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Dismiss domain notice"
+            onClick={dismissDomainNotice}
+            className="absolute right-2.5 top-2.5 h-8 w-8 text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+          <div className="flex min-w-0 items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="min-w-0 flex-1 text-sm">
+              <div className="font-semibold leading-snug">
+                Domain Updated: Switch your shared link to mytapcard.space
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-amber-900/85 dark:text-amber-200/85 sm:text-sm">
+                <span className="font-mono font-medium">mytapcard.online</span> expires on{" "}
+                <strong>January 21, 2027</strong>. Please update your shared links, bios, and QR/NFC
+                cards
+                {newDomainUrl ? (
+                  <>
+                    {" "}
+                    to:{" "}
+                    <span className="break-all font-mono font-semibold underline underline-offset-2">
+                      {newDomainUrl}
+                    </span>
+                  </>
+                ) : (
+                  "."
+                )}
+              </p>
             </div>
-            <p className="mt-0.5 text-amber-900/85 dark:text-amber-200/85">
-              We are moving from <span className="font-mono font-medium">mytapcard.online</span>{" "}
-              (expiring January 21, 2027) to{" "}
-              <span className="font-mono font-semibold">mytapcard.space</span>. Please update any
-              shared links, social bios, and QR/NFC cards to use your new link
-              {newDomainUrl ? (
-                <>
-                  :{" "}
-                  <span className="font-mono font-semibold underline underline-offset-2">
-                    {newDomainUrl}
-                  </span>
-                </>
-              ) : (
-                "."
-              )}
-            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 pl-8 sm:w-auto sm:shrink-0 sm:pl-0">
             {newDomainUrl && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100"
+                className="flex-1 border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 sm:flex-initial"
                 onClick={() => {
                   navigator.clipboard.writeText(newDomainUrl);
                   toast.success("New mytapcard.space link copied");
@@ -407,19 +419,9 @@ function DashboardPage() {
               asChild
               variant="outline"
               size="sm"
-              className="border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100"
+              className="flex-1 border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 sm:flex-initial"
             >
               <Link to="/share">Share &amp; QR</Link>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Dismiss domain notice"
-              onClick={dismissDomainNotice}
-              className="h-8 w-8 text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
-            >
-              <X className="h-4 w-4" />
             </Button>
           </div>
         </motion.section>
