@@ -33,6 +33,7 @@ async function handleCreatePayment(request: Request): Promise<Response> {
     .eq("user_id", auth.userId)
     .eq("method", method)
     .eq("status", "pending")
+    .eq("expected_amount", 5)
     .gte("created_at", thirtyMinsAgo)
     .order("created_at", { ascending: false })
     .limit(1)
