@@ -198,17 +198,17 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
         <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-500/25 bg-[#0B0E11] p-2.5 shadow-soft">
           {!qrMissing ? (
             <a
-              href="/binance.jpg"
+              href="/qr-image-1795962834775.png"
               target="_blank"
               rel="noreferrer"
               title="Click to open full-size QR"
-              className="block overflow-hidden rounded-xl"
+              className="block overflow-hidden rounded-xl bg-white p-2"
             >
               <img
-                src="/binance.jpg"
+                src="/qr-image-1795962834775.png"
                 alt="Binance Pay QR Code"
                 onError={() => setQrMissing(true)}
-                className="w-40 rounded-xl object-cover"
+                className="h-36 w-36 object-contain"
               />
             </a>
           ) : (
