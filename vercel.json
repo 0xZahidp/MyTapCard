@@ -3,6 +3,7 @@
   "buildCommand": "npm run build",
   "installCommand": "npm install",
   "framework": null,
+  "regions": ["sin1"],
   "headers": [
     {
       "source": "/animations/(.*).lottie",

@@ -1,4 +1,6 @@
+import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Database } from "@/integrations/supabase/types";
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -22,17 +24,44 @@ export async function authenticateBearerUser(
   }
 
   const { data, error } = await supabaseAdmin.auth.getUser(token);
-  if (error || !data?.user) {
+  if (!error && data?.user) {
     return {
-      ok: false,
-      response: jsonResponse({ ok: false, error: "Invalid or expired session token" }, 401),
+      ok: true,
+      userId: data.user.id,
+      email: data.user.email ?? null,
     };
   }
 
+  // Fallback to JWT claims verification (matches auth-middleware.ts)
+  const url = process.env.SUPABASE_URL;
+  const pubKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (url && pubKey) {
+    const sb = createClient<Database>(url, pubKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    });
+    const { data: claimsData, error: claimsErr } = await sb.auth.getClaims(token);
+    if (!claimsErr && claimsData?.claims?.sub) {
+      return {
+        ok: true,
+        userId: claimsData.claims.sub,
+        email: (claimsData.claims.email as string | undefined) ?? null,
+      };
+    }
+    console.error("[payments/auth] Both getUser and getClaims failed:", {
+      getUserErr: error?.message,
+      getClaimsErr: claimsErr?.message,
+    });
+  } else {
+    console.error("[payments/auth] getUser failed:", error?.message);
+  }
+
   return {
-    ok: true,
-    userId: data.user.id,
-    email: data.user.email ?? null,
+    ok: false,
+    response: jsonResponse(
+      { ok: false, error: error?.message || "Invalid or expired session token" },
+      401,
+    ),
   };
 }
 
