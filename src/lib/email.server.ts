@@ -11,18 +11,6 @@ export interface SendEmailResult {
   id: string;
 }
 
-function getEmailConfig() {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-
-  if (!apiKey || !from) {
-    const missing = [...(!apiKey ? ["RESEND_API_KEY"] : []), ...(!from ? ["EMAIL_FROM"] : [])];
-    throw new Error(`Missing email environment variable(s): ${missing.join(", ")}`);
-  }
-
-  return { apiKey, from };
-}
-
 /** Escape user-supplied strings before interpolating into HTML email templates. */
 export function escapeHtml(value: string): string {
   return value
@@ -33,10 +21,21 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-/** Send a transactional email via the Resend REST API. */
-export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
-  const { apiKey, from } = getEmailConfig();
+function parseSender(rawFrom: string): { name?: string; email: string } {
+  const match = rawFrom.match(/^(?:"?([^"]*)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    const name = match[1]?.trim();
+    const email = match[2].trim();
+    return name ? { name, email } : { email };
+  }
+  return { email: rawFrom.trim() };
+}
 
+async function sendViaResend(
+  apiKey: string,
+  from: string,
+  input: SendEmailInput,
+): Promise<SendEmailResult> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -59,6 +58,59 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
 
   const data = (await response.json()) as { id?: string };
   return { id: data.id ?? "unknown" };
+}
+
+async function sendViaBrevo(
+  apiKey: string,
+  from: string,
+  input: SendEmailInput,
+): Promise<SendEmailResult> {
+  const sender = parseSender(from);
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: sender.name || "MyTapCard", email: sender.email },
+      to: [{ email: input.to }],
+      subject: input.subject,
+      htmlContent: input.html,
+      textContent: input.text,
+    }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Brevo API error (${response.status}): ${body || response.statusText}`);
+  }
+
+  const data = (await response.json()) as { messageId?: string };
+  return { id: data.messageId ?? "brevo-ok" };
+}
+
+/** Send a transactional email via Resend with automatic Brevo failover. */
+export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
+  const resendKey = process.env.RESEND_API_KEY?.replace(/^\uFEFF/, "").trim();
+  const brevoKey = process.env.BREVO_API_KEY?.replace(/^\uFEFF/, "").trim();
+  const from = process.env.EMAIL_FROM?.trim() || "MyTapCard <noreply@mytapcard.space>";
+
+  if (!resendKey && !brevoKey) {
+    throw new Error("Missing email provider API key: configure RESEND_API_KEY or BREVO_API_KEY");
+  }
+
+  if (resendKey) {
+    try {
+      return await sendViaResend(resendKey, from, input);
+    } catch (resendErr) {
+      if (!brevoKey) throw resendErr;
+      console.warn("[email] Resend failed, falling back to Brevo:", resendErr);
+      return await sendViaBrevo(brevoKey, "MyTapCard <noreply@mytapcard.space>", input);
+    }
+  }
+
+  return await sendViaBrevo(brevoKey!, "MyTapCard <noreply@mytapcard.space>", input);
 }
 
 export interface TrialEndingEmailParams {
