@@ -217,7 +217,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
               <span>Use Binance Pay ID</span>
             </div>
           )}
-          <span className="mt-2 text-[11px] font-medium text-amber-400/90">
+          <span className="mt-2 text-xs font-medium text-amber-400/90">
             Scan in Binance App (tap to enlarge)
           </span>
         </div>

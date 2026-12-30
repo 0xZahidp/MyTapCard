@@ -132,7 +132,7 @@ export function CardEditor({
               {card.bg_color && (
                 <button
                   onClick={() => onChange(card.id, { bg_color: null })}
-                  className="text-[11px] underline"
+                  className="text-xs underline"
                 >
                   Reset
                 </button>
@@ -145,7 +145,7 @@ export function CardEditor({
             <span className="flex items-center gap-1">
               Text
               {!isPro && (
-                <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">
+                <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
                   PRO
                 </span>
               )}
@@ -160,7 +160,7 @@ export function CardEditor({
             {card.text_color && isPro && (
               <button
                 onClick={() => onChange(card.id, { text_color: null })}
-                className="text-[11px] underline"
+                className="text-xs underline"
               >
                 Reset
               </button>

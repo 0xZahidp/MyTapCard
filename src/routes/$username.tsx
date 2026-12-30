@@ -1016,7 +1016,7 @@ function CopyableField({
   return (
     <div className="flex items-start justify-between gap-2 rounded-lg bg-card/60 px-3 py-2 text-card-foreground">
       <div className="min-w-0">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+        <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
         <div className="truncate font-mono text-sm">{value}</div>
       </div>
       {copyable && (
