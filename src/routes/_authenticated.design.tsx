@@ -8,6 +8,7 @@ import {
   CARD_ACCENTS,
   accentColors,
   bannerAccent,
+  cardThemeClass,
   softAccent,
   solidAccent,
 } from "@/lib/card-accent";
@@ -452,7 +453,7 @@ function DesignPage() {
 
   const cardUrl = p.username && p.public_enabled ? `/${p.username}` : null;
   const accent = accentColors(p.accent_color, p.custom_accent_from, p.custom_accent_to);
-  const dark = p.theme === "dark";
+  const themeClass = cardThemeClass(p.theme);
 
   return (
     <div
@@ -565,7 +566,7 @@ function DesignPage() {
                     key={t.id}
                     template={t}
                     active={matches(p, t.patch)}
-                    dark={dark}
+                    themeClass={themeClass}
                     onClick={() => update(t.patch)}
                   />
                 ))}
@@ -582,7 +583,7 @@ function DesignPage() {
                     key={t.id}
                     template={t}
                     active={matches(p, t.patch)}
-                    dark={dark}
+                    themeClass={themeClass}
                     locked={!isPro}
                     onClick={() =>
                       isPro ? update(t.patch) : toast.error("Premium styles are a Pro feature")
@@ -645,13 +646,16 @@ function DesignPage() {
                     onClick={() => update({ background_style: b.id })}
                   >
                     <span
-                      className={`block h-14 rounded-lg border border-border/60 ${dark ? "dark" : ""} ${BACKGROUND_PREVIEW_CLASS[b.id] ?? "bg-card"}`}
+                      className={`block h-14 rounded-lg border border-border/60 ${themeClass} ${BACKGROUND_PREVIEW_CLASS[b.id] ?? "bg-card"}`}
                     />
                   </Option>
                 ))}
               </div>
             </Section>
-            <Section title="Light or dark" desc="How your card looks to visitors.">
+            <Section
+              title="Light or dark"
+              desc="System follows each visitor's phone or computer setting."
+            >
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
                 {THEMES.map((t) => (
                   <button
@@ -844,13 +848,13 @@ function Option({
 function TemplateButton({
   template,
   active,
-  dark,
+  themeClass,
   locked,
   onClick,
 }: {
   template: Template;
   active: boolean;
-  dark: boolean;
+  themeClass: string;
   locked?: boolean;
   onClick: () => void;
 }) {
@@ -878,7 +882,7 @@ function TemplateButton({
     >
       <span
         aria-hidden
-        className={`block px-4 py-3 ${dark ? "dark" : ""} ${BACKGROUND_PREVIEW_CLASS[patch.background_style ?? "hero"]}`}
+        className={`block px-4 py-3 ${themeClass} ${BACKGROUND_PREVIEW_CLASS[patch.background_style ?? "hero"]}`}
       >
         <span
           className={`mx-auto block max-w-28 overflow-hidden bg-card pb-2.5 text-center text-card-foreground shadow-soft ${corners}`}
@@ -886,7 +890,7 @@ function TemplateButton({
           <span className="block h-5" style={bannerAccent(from, to)} />
           <span
             className={`mx-auto -mt-3 block h-7 w-7 ring-2 ring-card ${photo}`}
-            style={softAccent(from, to, dark)}
+            style={softAccent(from, to)}
           />
           <span
             className="mt-1 block truncate px-1 text-xs font-bold"

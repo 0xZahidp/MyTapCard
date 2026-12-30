@@ -663,7 +663,7 @@ function ProfilePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="font-medium">Theme</div>
-              <div className="text-sm text-muted-foreground">How your public profile looks.</div>
+              <div className="text-sm text-muted-foreground">System follows each visitor's phone or computer.</div>
             </div>
             <div className="flex gap-1 rounded-xl bg-secondary p-1">
               {(["system", "light", "dark"] as const).map((t) => (

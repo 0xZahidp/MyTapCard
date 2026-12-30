@@ -26,7 +26,14 @@ import { TiltCard } from "@/components/cards/tilt-card";
 import { SaveContactActions } from "@/components/cards/save-contact-button";
 import type { VCardContact } from "@/lib/vcard";
 import { CONTACT_SAVE, PROFILE_VIEW } from "@/lib/analytics";
-import { accentColors, bannerAccent, initials, softAccent, solidAccent } from "@/lib/card-accent";
+import {
+  accentColors,
+  bannerAccent,
+  cardThemeClass,
+  initials,
+  softAccent,
+  solidAccent,
+} from "@/lib/card-accent";
 import { useDesignPreview } from "@/lib/design-preview";
 import { DEFAULT_CARD_FONT, fontCss, fontLinks } from "@/lib/fonts";
 import { isLinkLive } from "@/lib/link-schedule";
@@ -554,7 +561,6 @@ function logEvent(userId: string, type: string, platform: string | null, linkId?
 function PublicProfile() {
   const { profile: savedProfile, groups, links, cards, financial } = Route.useLoaderData();
   const profile = useDesignPreview(savedProfile);
-  const themeClass = profile.theme === "dark" ? "dark" : "";
   const ungroupedLinks = links.filter((l: any) => !l.group_id);
   const visibility: "both" | "links" | "financial" = (profile as any).share_visibility ?? "both";
   // ?tab override (from share QR codes)
@@ -585,7 +591,7 @@ function PublicProfile() {
   const btnRadius = BTN_RADIUS[(profile as any).button_style ?? "rounded"] ?? BTN_RADIUS.rounded;
   const bgClass = BG_CLASS[(profile as any).background_style ?? "hero"] ?? BG_CLASS.hero;
   const accentStyle = solidAccent(accent.from, accent.to);
-  const iconStyle = softAccent(accent.from, accent.to, !!themeClass);
+  const iconStyle = softAccent(accent.from, accent.to);
   const fontFamily = fontCss(profile.font_family) ?? fontCss(DEFAULT_CARD_FONT);
   const avatarShape = (profile as any).avatar_shape ?? "circle";
   const avatarRadius =
@@ -648,7 +654,10 @@ function PublicProfile() {
   const role = [profile.job_title, profile.company].filter((part) => part?.trim()).join(" · ");
 
   return (
-    <div className={themeClass} style={{ fontFamily, fontSynthesisWeight: "none" }}>
+    <div
+      className={cardThemeClass(profile.theme)}
+      style={{ fontFamily, fontSynthesisWeight: "none" }}
+    >
       {/* A font being tried out on the Design page; saved fonts are in the page head */}
       {profile.font_family !== savedProfile.font_family &&
         fontLinks([profile.font_family]).map((link) => <link key={link.href} {...link} />)}
@@ -780,7 +789,7 @@ function PublicProfile() {
                   ? solidAccent(g.accent_from, g.accent_to || g.accent_from)
                   : accentStyle;
                 const groupIcon = g.accent_from
-                  ? softAccent(g.accent_from, g.accent_to || g.accent_from, !!themeClass)
+                  ? softAccent(g.accent_from, g.accent_to || g.accent_from)
                   : iconStyle;
                 return (
                   <div

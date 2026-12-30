@@ -55,14 +55,20 @@ export function solidAccent(from: string, to: string): CSSProperties {
   return { background: `linear-gradient(135deg, ${from}, ${to})`, color: textOn(from, to) };
 }
 
-/** A quiet version of the same colour for icons and the photo background. */
-export function softAccent(from: string, to: string, dark: boolean): CSSProperties {
-  // Many accents start very dark, so dark cards use the lighter end
-  const [base, tint, ink] = dark ? [to, 22, 50] : [from, 14, 65];
-  return {
-    background: `color-mix(in oklab, ${base} ${tint}%, var(--card))`,
-    color: `color-mix(in oklab, ${base} ${ink}%, var(--foreground))`,
-  };
+/**
+ * A quiet version of the same colour for icons and the photo background. The amounts come from
+ * styles.css, because only the browser knows if a card that follows the visitor is dark.
+ */
+export function softAccent(from: string, to: string): CSSProperties {
+  const mix = (amount: string, base: string) =>
+    `color-mix(in oklab, ${from} var(--${amount}-from), color-mix(in oklab, ${to} var(--${amount}-to), var(--${base})))`;
+  return { background: mix("soft", "card"), color: mix("soft-ink", "foreground") };
+}
+
+/** Class for the element around a card. "system" follows the visitor's light or dark setting. */
+export function cardThemeClass(theme: string | null | undefined): string {
+  if (theme === "dark") return "dark";
+  return theme === "system" ? "theme-system" : "";
 }
 
 export function bannerAccent(from: string, to: string): CSSProperties {

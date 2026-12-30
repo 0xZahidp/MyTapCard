@@ -2,7 +2,28 @@
 @source "../src";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark cards, and cards that follow the visitor's own setting (.theme-system) */
+@custom-variant dark {
+  &:is(.dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:is(.theme-system *) {
+      @slot;
+    }
+  }
+}
+/* The same, for the element that has the class */
+@custom-variant dark-scope {
+  &:where(.dark) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(.theme-system) {
+      @slot;
+    }
+  }
+}
 
 /* ==========================================================================
    MyTapCard — Brand Design System
@@ -114,6 +135,18 @@
   --gradient-primary: linear-gradient(135deg, #190d30 0%, #6d28d9 60%, #a855f7 100%);
   --gradient-accent: linear-gradient(135deg, #6d28d9 0%, #a855f7 100%);
   --gradient-sand: linear-gradient(135deg, #e8e2f6 0%, #faf9ff 100%);
+  --linen-base: linear-gradient(135deg, #faf9ff, #f1ecfc);
+  --paper-base: linear-gradient(
+    135deg,
+    oklch(0.99 0.004 80),
+    color-mix(in oklab, var(--cream) 75%, white)
+  );
+
+  /* How much of each accent color goes into soft tints; see softAccent() */
+  --soft-from: 14%;
+  --soft-to: 0%;
+  --soft-ink-from: 65%;
+  --soft-ink-to: 0%;
 
   --shadow-elegant: 0 20px 50px -20px rgb(25 13 48 / 0.3);
   --shadow-soft: 0 4px 20px -4px rgb(109 40 217 / 0.14);
@@ -122,55 +155,67 @@
   --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.dark {
-  --background: #190d30;
-  --foreground: #faf9ff;
+.dark,
+.theme-system {
+  @variant dark-scope {
+    --background: #190d30;
+    --foreground: #faf9ff;
 
-  --card: #221242;
-  --card-foreground: var(--foreground);
-  --popover: #20103d;
-  --popover-foreground: var(--foreground);
+    --card: #221242;
+    --card-foreground: var(--foreground);
+    --popover: #20103d;
+    --popover-foreground: var(--foreground);
 
-  --primary: #a855f7;
-  --primary-foreground: #faf9ff;
-  --primary-glow: #c084fc;
+    --primary: #a855f7;
+    --primary-foreground: #faf9ff;
+    --primary-glow: #c084fc;
 
-  --secondary: #2e1956;
-  --secondary-foreground: #faf9ff;
+    --secondary: #2e1956;
+    --secondary-foreground: #faf9ff;
 
-  --muted: #28154b;
-  --muted-foreground: #c8c3d8;
+    --muted: #28154b;
+    --muted-foreground: #c8c3d8;
 
-  --accent: #6d28d9;
-  --accent-foreground: #faf9ff;
+    --accent: #6d28d9;
+    --accent-foreground: #faf9ff;
 
-  --sand: #c8c3d8;
-  --sand-foreground: #190d30;
-  --cream: #261448;
+    --sand: #c8c3d8;
+    --sand-foreground: #190d30;
+    --cream: #261448;
 
-  --destructive: oklch(0.65 0.2 27);
-  --destructive-foreground: oklch(0.98 0 0);
+    --destructive: oklch(0.65 0.2 27);
+    --destructive-foreground: oklch(0.98 0 0);
 
-  --border: rgb(200 195 216 / 18%);
-  --input: rgb(200 195 216 / 22%);
-  --ring: #a855f7;
+    --border: rgb(200 195 216 / 18%);
+    --input: rgb(200 195 216 / 22%);
+    --ring: #a855f7;
 
-  --sidebar: #1f103b;
-  --sidebar-foreground: #faf9ff;
-  --sidebar-primary: #a855f7;
-  --sidebar-primary-foreground: #faf9ff;
-  --sidebar-accent: #2c1852;
-  --sidebar-accent-foreground: #faf9ff;
-  --sidebar-border: rgb(200 195 216 / 14%);
-  --sidebar-ring: var(--ring);
+    --sidebar: #1f103b;
+    --sidebar-foreground: #faf9ff;
+    --sidebar-primary: #a855f7;
+    --sidebar-primary-foreground: #faf9ff;
+    --sidebar-accent: #2c1852;
+    --sidebar-accent-foreground: #faf9ff;
+    --sidebar-border: rgb(200 195 216 / 14%);
+    --sidebar-ring: var(--ring);
 
-  --gradient-hero:
-    radial-gradient(ellipse at 20% 0%, rgb(168 85 247 / 0.26), transparent 55%),
-    radial-gradient(ellipse at 85% 100%, rgb(109 40 217 / 0.35), transparent 55%),
-    linear-gradient(180deg, #190d30, #120924);
-  --shadow-elegant: 0 20px 50px -20px rgb(0 0 0 / 0.65);
-  --shadow-soft: 0 4px 20px -4px rgb(0 0 0 / 0.4);
-  --shadow-glow: 0 0 60px rgb(168 85 247 / 0.42);
+    --gradient-hero:
+      radial-gradient(ellipse at 20% 0%, rgb(168 85 247 / 0.26), transparent 55%),
+      radial-gradient(ellipse at 85% 100%, rgb(109 40 217 / 0.35), transparent 55%),
+      linear-gradient(180deg, #190d30, #120924);
+    --shadow-elegant: 0 20px 50px -20px rgb(0 0 0 / 0.65);
+    --shadow-soft: 0 4px 20px -4px rgb(0 0 0 / 0.4);
+    --shadow-glow: 0 0 60px rgb(168 85 247 / 0.42);
+    --gradient-sand: linear-gradient(135deg, #2e1956 0%, #190d30 100%);
+    --linen-base: linear-gradient(135deg, #1f103b, #150a29);
+    --paper-base: linear-gradient(135deg, #1c1033, #211240);
+
+    /* Many accents start very dark, so dark cards use the lighter end */
+    --soft-from: 0%;
+    --soft-to: 22%;
+    --soft-ink-from: 0%;
+    --soft-ink-to: 50%;
+  }
 }
 
 @layer base {
@@ -236,7 +281,7 @@
         color-mix(in oklab, var(--border) 18%, transparent) 1px,
         transparent 1px
       ),
-      linear-gradient(135deg, #faf9ff, #f1ecfc);
+      var(--linen-base);
     background-size:
       22px 22px,
       22px 22px,
@@ -283,7 +328,7 @@
         color-mix(in oklab, var(--border) 18%, transparent) 1px,
         transparent 1px
       ),
-      linear-gradient(135deg, oklch(0.99 0.004 80), color-mix(in oklab, var(--cream) 75%, white));
+      var(--paper-base);
     background-size:
       28px 28px,
       28px 28px,
@@ -454,4 +499,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-
