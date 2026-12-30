@@ -1,11 +1,25 @@
 # Manual steps
 
-Everything here is on the branch `feat/analytics-scheduling-signature`. Nothing is live yet.
+The code is merged into `main`. If Vercel is connected to the repository, it is deployed by itself.
 
-**Do the steps in this order. Run the SQL (step 1) before you deploy (step 5).**
-The SQL only adds columns, so the site that is live now keeps working after you run it.
+**Do this first when you get home: run both SQL blocks in step 1.** It takes about five minutes and
+you only need the Supabase website, not the code.
+
+- [ ] First SQL: new columns
+- [ ] Second SQL: private payment receipts
+- [ ] Both checks give the result described
+- [ ] Vercel shows the latest `main` deployment as **Ready** (step 2)
+
+Until you run the SQL, the site keeps working, but:
+
+- **Anyone can still open payment receipts.** The second SQL fixes this.
+- Job title and company can't be saved. The rest of the profile can.
+- Link schedules can't be saved.
+- Visits from QR codes, NFC tags and email signatures count as "Normal link".
 
 ## 1. Run the SQL in Supabase
+
+### First SQL: new columns
 
 1. Open your project on [supabase.com](https://supabase.com/dashboard) → **SQL Editor** → **New query**.
 2. Paste all of this and press **Run**:
@@ -95,16 +109,51 @@ SELECT policyname, cmd, qual FROM pg_policies
 WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('SELECT', 'ALL');
 ```
 
-- Until you deploy, the admin page on the live site shows broken receipt pictures. The receipts are
-  safe, and they show again after step 5.
 - Don't run the old file `20261129000000_international_payments.sql` again: it makes the receipts
   public. If you ever do, run the SQL above again afterwards.
 
-## 2. Fill in `.env.local`
+## 2. Check the site
 
-The file is in the project folder on the PC where this was built. Git ignores it, so on another
-PC you need to create it again. Get the values from Supabase → **Project Settings** → **API Keys**
-and **Data API**.
+1. Open your project on [vercel.com](https://vercel.com/dashboard) → **Deployments**. The newest one
+   for `main` should say **Ready**. No new environment variables are needed.
+2. If something is badly wrong, open the previous deployment there and choose **Instant Rollback**.
+   The SQL can stay: the old version works with it, except that the admin page shows broken receipt
+   pictures.
+
+After the SQL, check these on the live site with your real account:
+
+- [ ] Sign up, sign in, Google sign-in and "Forgot password"
+- [ ] Profile: add a job title and company, save, and see them on your card
+- [ ] Save the contact on a phone: job title and company are included
+- [ ] Links: paste an Instagram link and add it, drag a link to a new place on your phone, then
+      reload and check the order stayed
+- [ ] Links: schedule a link for later. It must not show on your card yet
+- [ ] Share: scan the QR code, then look for the visit under Links → Analytics
+- [ ] Email signature: copy it and paste it into Gmail
+- [ ] Admin: a payment with a receipt still shows its picture
+- [ ] Open `/@yourusername`: it goes to your card
+
+## 3. Get the code at home
+
+Only needed if you want to work on the code. In your project folder (commit or stash your own
+changes first):
+
+```powershell
+git switch main
+```
+
+```powershell
+git pull
+```
+
+```powershell
+npm.cmd ci
+```
+
+## 4. Run it on your PC
+
+Git ignores `.env.local`, so each PC needs its own in the project folder. Get the values from
+Supabase → **Project Settings** → **API Keys** and **Data API**.
 
 | Name | Value |
 | --- | --- |
@@ -114,12 +163,6 @@ and **Data API**.
 | `VITE_PUBLIC_BASE_URL` and `AUTH_URL` | `http://localhost:8080` on your PC |
 
 Never share the secret key or put it in a name that starts with `VITE_`.
-
-## 3. Try it on your PC
-
-```powershell
-npm.cmd ci
-```
 
 ```powershell
 npm.cmd run dev
@@ -131,41 +174,7 @@ on Windows the build can crash a dev server that is still running.
 To sign in with Google or use email links on your PC, `http://localhost:8080/**` must be listed in
 Supabase → **Authentication** → **URL Configuration** → **Redirect URLs**.
 
-Check these with your real account:
-
-- [ ] Sign up, sign in, Google sign-in and "Forgot password"
-- [ ] Profile: add a job title and company, save, and see them on your card
-- [ ] Save the contact on a phone: job title and company are included
-- [ ] Links (no SQL needed for this part): paste an Instagram link and add it, drag a link to a new
-      place on your phone, then reload and check the order stayed
-- [ ] Links: schedule a link for later. It must not show on your card yet
-- [ ] Share: scan the QR code, then look for the visit under Links → Analytics
-- [ ] Email signature: copy it and paste it into Gmail
-- [ ] Admin: a payment with a receipt still shows its picture
-- [ ] Open `/@yourusername`: it goes to your card
-
-## 4. Get the code at home
-
-The branch is already on GitHub. In your project folder at home (commit or stash your own changes
-first):
-
-```powershell
-git fetch origin
-```
-
-```powershell
-git switch feat/analytics-scheduling-signature
-```
-
-Then do steps 2 and 3 there.
-
-## 5. Deploy
-
-Open a pull request on GitHub and merge it into `main` once step 1 is done and you are happy with
-the result. If Vercel is connected to the repository, it deploys `main` by itself. No new
-environment variables are needed.
-
-## 6. After it is live
+## 5. After it is live
 
 - **QR codes:** download them again from Share. Old printed codes still work, but count as
   "Normal link".

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { isMissingColumn } from "@/lib/missing-column";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -157,22 +158,30 @@ function ProfilePage() {
       }
     }
     setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        username: profile.username,
-        display_name: profile.display_name,
-        job_title: profile.job_title?.trim() || null,
-        company: profile.company?.trim() || null,
-        bio: profile.bio,
-        avatar_url: profile.avatar_url,
-        public_enabled: profile.public_enabled,
-        theme: profile.theme,
-        cta_enabled: profile.cta_enabled,
-        cta_label: profile.cta_label,
-        cta_url: profile.cta_url,
-      } as any)
-      .eq("id", user.id);
+    const details = {
+      username: profile.username,
+      display_name: profile.display_name,
+      bio: profile.bio,
+      avatar_url: profile.avatar_url,
+      public_enabled: profile.public_enabled,
+      theme: profile.theme,
+      cta_enabled: profile.cta_enabled,
+      cta_label: profile.cta_label,
+      cta_url: profile.cta_url,
+    };
+    const job = {
+      job_title: profile.job_title?.trim() || null,
+      company: profile.company?.trim() || null,
+    };
+    const update = (values: object) =>
+      supabase
+        .from("profiles")
+        .update(values as any)
+        .eq("id", user.id);
+    let { error } = await update({ ...details, ...job });
+    // Until the SQL for job title and company has been run, save everything else
+    const jobSkipped = isMissingColumn(error);
+    if (jobSkipped) ({ error } = await update(details));
 
     // Sync phone link to links table
     if (phoneDirty) {
@@ -203,6 +212,15 @@ function ProfilePage() {
     setSaving(false);
     if (error) {
       toast.error(getProfileSaveError(error));
+      return;
+    }
+    if (jobSkipped && (job.job_title || job.company)) {
+      setSavedProfile((current) => ({
+        ...profile,
+        job_title: current?.job_title ?? null,
+        company: current?.company ?? null,
+      }));
+      toast.warning("Saved, except job title and company. Those aren't available yet.");
       return;
     }
     setSavedProfile({ ...profile });

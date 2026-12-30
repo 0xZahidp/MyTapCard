@@ -27,6 +27,7 @@ import { SaveContactActions } from "@/components/cards/save-contact-button";
 import type { VCardContact } from "@/lib/vcard";
 import { CONTACT_SAVE, PROFILE_VIEW } from "@/lib/analytics";
 import { isLinkLive } from "@/lib/link-schedule";
+import { isMissingColumn } from "@/lib/missing-column";
 import { readSource, withoutSource } from "@/lib/visit-source";
 
 export const Route = createFileRoute("/$username")({
@@ -547,18 +548,16 @@ function logEvent(userId: string, type: string, platform: string | null, linkId?
   // The owner's in-app preview loads this page in a frame, which isn't a real visit
   if (window.self !== window.top) return;
   const source = readSource(window.location.search);
-  void supabase
-    .from("link_clicks")
-    .insert({
-      user_id: userId,
-      link_id: linkId ?? null,
-      link_type: type,
-      platform,
-      ...(source ? { source } : {}),
-    })
-    .then(({ error }) => {
-      if (error) console.error("Could not record visit:", error.message);
-    });
+  const event = { user_id: userId, link_id: linkId ?? null, link_type: type, platform };
+  const record = async () => {
+    let { error } = await supabase
+      .from("link_clicks")
+      .insert({ ...event, ...(source ? { source } : {}) });
+    // Until the SQL for visit sources has been run, still count the visit
+    if (isMissingColumn(error)) ({ error } = await supabase.from("link_clicks").insert(event));
+    if (error) console.error("Could not record visit:", error.message);
+  };
+  void record();
 }
 
 function PublicProfile() {
