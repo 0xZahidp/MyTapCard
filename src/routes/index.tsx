@@ -143,7 +143,7 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   return (
-    <div className="min-h-screen bg-background pb-20 sm:pb-0">
+    <div className="min-h-dvh bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
       <Header />
       <Hero />
       <BrandShowcase />
@@ -200,7 +200,7 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 pt-safe backdrop-blur-xl">
       <div className="container mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:h-16">
         <Link to="/" className="flex items-center">
           <MyTapCardLogo size="md" />
@@ -223,10 +223,11 @@ function Header() {
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
             <Link to="/auth/login">Log in</Link>
           </Button>
-          <Button asChild variant="hero" size="sm">
-            <Link to="/auth/register" className="hidden sm:inline-flex">
-              Get started
-            </Link>
+          <Button asChild variant="hero" size="sm" className="hidden sm:inline-flex">
+            <Link to="/auth/register">Get started</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="sm:hidden">
+            <Link to="/auth/login">Log in</Link>
           </Button>
           <Button
             type="button"
@@ -271,34 +272,39 @@ function Header() {
 
 function Hero() {
   return (
-    <section className="bg-hero relative overflow-hidden">
+    <section className="relative overflow-hidden bg-night text-white">
       <HeroDots />
       <div className="container relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-10 sm:py-16 md:py-24 lg:grid-cols-2 lg:gap-12">
         <div className="text-center lg:text-left">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5 text-[#c084fc]" />
             One link. Tap. QR. NFC.
           </span>
           <h1 className="mt-5 text-[2.6rem] font-bold leading-[1.02] tracking-[-0.04em] sm:text-5xl md:text-6xl">
-            Your <span className="text-gradient">digital identity</span>,
+            Your <span className="text-[#c084fc]">digital identity</span>,{" "}
             <br className="hidden sm:block" />
             shared in a single tap.
           </h1>
-          <p className="mx-auto mt-5 max-w-lg text-[0.95rem] leading-7 text-muted-foreground sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-5 max-w-lg text-[0.95rem] leading-7 text-white/80 sm:text-lg lg:mx-0">
             Build a beautiful profile page, collect every link in one place, and share it with a QR
             code or premium NFC tap card.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            <Button asChild variant="hero" size="lg" className="w-full sm:w-auto">
+            <Button asChild variant="sand" size="lg" className="w-full bg-white sm:w-auto">
               <Link to="/auth/register">
                 Create your card <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-            <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="w-full border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/20 hover:text-white sm:w-auto"
+            >
               <a href="#how">See how it works</a>
             </Button>
           </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground lg:justify-start">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/75 lg:justify-start">
             <div className="flex items-center gap-2">
               <Check className="h-4 w-4 text-accent" /> Free forever plan
             </div>
@@ -355,7 +361,7 @@ function HeroDots() {
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-[0.16] mix-blend-multiply"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden opacity-[0.12]"
       aria-hidden="true"
     >
       <DotLottieReact
@@ -455,7 +461,7 @@ function Features() {
     },
   ];
   return (
-    <section id="features" className="container mx-auto max-w-6xl px-4 py-20">
+    <section id="features" className="container mx-auto max-w-6xl px-4 py-14 sm:py-20">
       <div className="mx-auto max-w-2xl text-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground">
           <Zap className="h-3.5 w-3.5 text-primary" />
@@ -468,17 +474,19 @@ function Features() {
           Built for professionals, creators, and teams who share in person and online.
         </p>
       </div>
-      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {items.map(({ icon: Icon, title, body }) => (
           <div
             key={title}
-            className="group rounded-3xl border border-border bg-card p-6 shadow-soft transition-smooth hover:-translate-y-1 hover:border-primary/40 hover:shadow-elegant"
+            className="flex gap-4 rounded-2xl border border-border bg-card p-4 shadow-soft transition-smooth hover:border-primary/40 sm:block sm:rounded-3xl sm:p-6"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground shadow-soft">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground shadow-soft">
               <Icon className="h-5 w-5" />
             </div>
-            <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+            <div>
+              <h3 className="font-semibold sm:mt-4 sm:text-lg">{title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+            </div>
           </div>
         ))}
       </div>
@@ -497,14 +505,17 @@ function HowItWorks() {
     },
   ];
   return (
-    <section id="how" className="bg-linen py-20">
+    <section id="how" className="bg-linen py-14 sm:py-20">
       <div className="container mx-auto max-w-6xl px-4">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold sm:text-4xl">From zero to shared in minutes.</h2>
         </div>
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
+        <div className="mt-8 grid gap-3 sm:mt-12 md:grid-cols-3 md:gap-6">
           {steps.map((s) => (
-            <div key={s.n} className="rounded-3xl border border-border bg-card p-7 shadow-soft">
+            <div
+              key={s.n}
+              className="rounded-2xl border border-border bg-card p-5 shadow-soft sm:rounded-3xl sm:p-7"
+            >
               <div className="text-sm font-bold text-accent">{s.n}</div>
               <h3 className="mt-3 text-xl font-semibold">{s.t}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
@@ -518,12 +529,12 @@ function HowItWorks() {
 
 function Pricing() {
   return (
-    <section id="pricing" className="container mx-auto max-w-6xl px-4 py-20">
+    <section id="pricing" className="container mx-auto max-w-6xl px-4 py-14 sm:py-20">
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="text-3xl font-bold sm:text-4xl">Simple, fair pricing.</h2>
         <p className="mt-3 text-muted-foreground">Start free. Upgrade when you outgrow it.</p>
       </div>
-      <div className="mx-auto mt-12 grid max-w-3xl gap-6 sm:grid-cols-2">
+      <div className="mx-auto mt-10 grid max-w-3xl gap-6 sm:grid-cols-2">
         <PlanCard
           name="Free"
           price="$0"
@@ -547,8 +558,8 @@ function Pricing() {
           features={[
             "Everything in Free",
             "Financial tab and short usernames",
-            "Tap reports and campaign QR codes",
-            "Lead inbox, extra cards and email signatures",
+            "Tap, QR and NFC visit reports",
+            "Email signature maker",
             "Scheduled links and branding removal",
             "Priority support",
             "Early access to new themes",
@@ -724,7 +735,7 @@ function Footer() {
 
 function MobileActionBar() {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/90 p-3 backdrop-blur-xl sm:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 p-3 backdrop-blur-xl sm:hidden">
       <div className="mx-auto flex max-w-md items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">Your card is minutes away</p>
@@ -736,6 +747,7 @@ function MobileActionBar() {
           </Link>
         </Button>
       </div>
+      <div className="pb-safe" />
     </div>
   );
 }

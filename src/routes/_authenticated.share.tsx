@@ -23,6 +23,7 @@ import {
   Printer,
 } from "lucide-react";
 
+import { withSource } from "@/lib/visit-source";
 import { BusinessCardStudio } from "@/components/cards/business-card-studio";
 
 type CardSize = "business" | "standard" | "large";
@@ -109,7 +110,11 @@ function SharePage() {
     return visibility === "both" ? baseUrl : `${baseUrl}?tab=${visibility}`;
   }, [baseUrl, visibility]);
 
-  async function generate(target = shareUrl) {
+  // Same card, marked so analytics can tell scans and taps from normal links
+  const qrUrl = shareUrl ? withSource(shareUrl, "qr") : null;
+  const nfcUrl = shareUrl ? withSource(shareUrl, "nfc") : null;
+
+  async function generate(target = qrUrl) {
     if (!target) return;
     const dataUrl = await QRCode.toDataURL(target, {
       width: 512,
@@ -119,8 +124,8 @@ function SharePage() {
     setQr(dataUrl);
   }
   useEffect(() => {
-    if (shareUrl) generate(shareUrl);
-  }, [shareUrl]);
+    if (qrUrl) generate(qrUrl);
+  }, [qrUrl]);
 
   async function updateVisibility(v: Visibility) {
     if (!user) return;
@@ -162,8 +167,8 @@ function SharePage() {
   }
 
   async function downloadQrSvg() {
-    if (!shareUrl || !username) return;
-    const svg = await QRCode.toString(shareUrl, {
+    if (!shareUrl || !qrUrl || !nfcUrl || !username) return;
+    const svg = await QRCode.toString(qrUrl, {
       type: "svg",
       margin: 2,
       color: { dark: "#1B3C53", light: "#FFFFFF" },
@@ -176,8 +181,8 @@ function SharePage() {
   }
 
   async function downloadQrPdf() {
-    if (!shareUrl || !username) return;
-    const png = await QRCode.toDataURL(shareUrl, {
+    if (!shareUrl || !qrUrl || !nfcUrl || !username) return;
+    const png = await QRCode.toDataURL(qrUrl, {
       width: 1200,
       margin: 2,
       color: { dark: "#1B3C53", light: "#FFFFFF" },
@@ -201,9 +206,9 @@ function SharePage() {
   }
 
   async function downloadCardSheetPdf(size: CardSize = cardSize) {
-    if (!shareUrl || !username) return;
+    if (!shareUrl || !qrUrl || !nfcUrl || !username) return;
     const cfg = CARD_SIZES[size];
-    const png = await QRCode.toDataURL(shareUrl, {
+    const png = await QRCode.toDataURL(qrUrl, {
       width: 800,
       margin: 1,
       color: { dark: "#1B3C53", light: "#FFFFFF" },
@@ -247,9 +252,9 @@ function SharePage() {
   }
 
   async function downloadAssetPack() {
-    if (!shareUrl || !username) return;
+    if (!shareUrl || !qrUrl || !nfcUrl || !username) return;
     // 1. QR PNG (high resolution for printing)
-    const hiRes = await QRCode.toDataURL(shareUrl, {
+    const hiRes = await QRCode.toDataURL(qrUrl, {
       width: 1200,
       margin: 2,
       color: { dark: "#1B3C53", light: "#FFFFFF" },
@@ -257,7 +262,7 @@ function SharePage() {
     downloadBlob(`mytapcard-${username}-qr.png`, await (await fetch(hiRes)).blob());
 
     // 2. QR SVG (vector — scales to any size)
-    const svg = await QRCode.toString(shareUrl, {
+    const svg = await QRCode.toString(qrUrl, {
       type: "svg",
       margin: 2,
       color: { dark: "#1B3C53", light: "#FFFFFF" },
@@ -288,7 +293,7 @@ WRITE YOUR URL TO THE TAG
 1. Open NFC Tools.
 2. Tap "Write" → "Add a record" → "URL / URI".
 3. Paste this URL exactly:
-       ${shareUrl}
+       ${nfcUrl}
 4. Tap "OK", then "Write" — hold your tag against the back of your phone
    until the app confirms the write succeeded.
 5. (Optional) In the app, lock the tag to make the URL permanent.
@@ -311,7 +316,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold">Share your card</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">Share your card</h1>
         <p className="mt-1 text-muted-foreground">Share by link, QR code, or NFC tap card.</p>
       </header>
 
@@ -349,7 +354,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
           </div>
 
           {/* Visibility */}
-          <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+          <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
             <div className="mb-4">
               <h2 className="flex items-center gap-2 text-lg font-semibold">
                 <Layers className="h-4 w-4" /> What to show
@@ -404,7 +409,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
               phone={phone}
               email={email}
               website={website}
-              shareUrl={shareUrl}
+              shareUrl={qrUrl ?? shareUrl}
               userId={user?.id}
               onPhoneUpdate={(newPhone) => setPhone(newPhone)}
             />
@@ -436,7 +441,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                 <div className="mt-5">
                   <h2 className="text-xl font-bold">Ready-to-share card</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Download the QR, print a card sheet, or write the same link to NFC.
+                    Download the QR or print a card sheet.
                   </p>
                 </div>
               </div>
@@ -503,7 +508,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
             initial="hidden"
             animate="show"
             transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-3xl border border-border bg-card p-6 shadow-soft"
+            className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6"
           >
             <div className="mb-4 flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
@@ -529,7 +534,22 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
               </Step>
               <Step n={3} title="Write your URL">
                 Open NFC Tools → <em>Write</em> → <em>Add record</em> → <em>URL / URI</em>. Paste
-                the URL above and tap your tag against the back of your phone.
+                this link and hold your tag against the back of your phone.
+                <span className="mt-2 flex items-center gap-2 rounded-xl bg-secondary/60 p-2 pl-3">
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+                    {nfcUrl}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(nfcUrl!);
+                      toast.success("NFC link copied");
+                    }}
+                  >
+                    <Copy className="h-4 w-4" /> Copy
+                  </Button>
+                </span>
               </Step>
               <Step n={4} title="(Optional) Lock the tag">
                 In NFC Tools, choose <em>Lock tag</em> to make the URL permanent so it can't be

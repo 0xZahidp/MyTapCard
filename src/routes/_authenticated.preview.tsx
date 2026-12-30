@@ -33,7 +33,7 @@ function PreviewPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Preview</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">Preview</h1>
           <p className="mt-1 text-muted-foreground">This is exactly what visitors will see.</p>
         </div>
         <Button asChild variant="hero">

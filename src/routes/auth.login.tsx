@@ -3,15 +3,15 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { AuthShell, GoogleIcon } from "@/components/auth/auth-shell";
-import { PasswordField } from "@/components/ui/password-field";
-import { useGlobalLoading } from "@/components/ui/loading-overlay";
+import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
+import {
+  AuthField,
+  friendlyAuthError,
+  GoogleButton,
+  SubmitButton,
+} from "@/components/auth/auth-fields";
 import { useAuth } from "@/hooks/use-auth";
 import { redirectWithFallback, waitForVerifiedAuthSession } from "@/lib/auth-session";
-import { getOAuthRedirectUrl } from "@/lib/oauth";
 
 export const Route = createFileRoute("/auth/login")({
   head: () => ({ meta: [{ title: "Log in — MyTapCard" }] }),
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/auth/login")({
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(6, "At least 6 characters"),
+  password: z.string().min(1, "Enter your password"),
 });
 
 function LoginPage() {
@@ -29,8 +29,8 @@ function LoginPage() {
   const { user, loading: authLoading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
-  useGlobalLoading(loading, "auth-login");
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -42,14 +42,16 @@ function LoginPage() {
     e.preventDefault();
     const parsed = schema.safeParse({ email, password });
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0].message);
+      const fields = parsed.error.flatten().fieldErrors;
+      setErrors({ email: fields.email?.[0], password: fields.password?.[0] });
       return;
     }
+    setErrors({});
     setLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) {
       setLoading(false);
-      toast.error(error.message);
+      setErrors({ password: friendlyAuthError(error.message) });
       return;
     }
     if (!data.session) {
@@ -74,88 +76,48 @@ function LoginPage() {
     await redirectWithFallback(() => navigate({ to: "/dashboard", replace: true }), "/dashboard");
   }
 
-  async function googleSignIn() {
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: getOAuthRedirectUrl("/dashboard"),
-        queryParams: { prompt: "select_account" },
-      },
-    });
-    if (error) {
-      toast.error(error.message);
-      setLoading(false);
-      return;
-    }
-
-    toast.info("Opening Google sign-in…");
-    setLoading(false);
-  }
-
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to your MyTapCard account"
+      subtitle="Sign in to manage your card."
       footer={
         <>
-          New here?{" "}
-          <Link
-            to="/auth/register"
-            className="font-semibold text-foreground underline-offset-4 hover:underline"
-          >
-            Create an account
-          </Link>
+          New here? <AuthLink to="/auth/register">Create an account</AuthLink>
         </>
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-          />
+      <GoogleButton />
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <AuthField
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+        />
+        <AuthField
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
+        <div className="-mt-2 text-right">
+          <Link
+            to="/auth/forgot-password"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          >
+            Forgot password?
+          </Link>
         </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <Link
-              to="/auth/forgot-password"
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Forgot?
-            </Link>
-          </div>
-          <PasswordField
-            id="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
-        </div>
-        <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-          {loading ? "Signing in…" : "Sign in"}
-        </Button>
+        <SubmitButton loading={loading}>Sign in</SubmitButton>
       </form>
-      <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-        <div className="h-px flex-1 bg-border" /> OR <div className="h-px flex-1 bg-border" />
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="w-full"
-        onClick={googleSignIn}
-        disabled={loading}
-      >
-        <GoogleIcon className="h-5 w-5" /> Continue with Google
-      </Button>
     </AuthShell>
   );
 }

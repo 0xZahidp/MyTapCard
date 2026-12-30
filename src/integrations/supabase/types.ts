@@ -1,4 +1,4 @@
-﻿export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
@@ -129,6 +129,7 @@ export type Database = {
           link_id: string | null;
           link_type: string;
           platform: string | null;
+          source: string | null;
           user_id: string;
         };
         Insert: {
@@ -137,6 +138,7 @@ export type Database = {
           link_id?: string | null;
           link_type?: string;
           platform?: string | null;
+          source?: string | null;
           user_id: string;
         };
         Update: {
@@ -145,6 +147,7 @@ export type Database = {
           link_id?: string | null;
           link_type?: string;
           platform?: string | null;
+          source?: string | null;
           user_id?: string;
         };
         Relationships: [];
@@ -188,6 +191,8 @@ export type Database = {
       links: {
         Row: {
           created_at: string;
+          ends_at: string | null;
+          starts_at: string | null;
           emoji: string | null;
           group_id: string | null;
           hidden: boolean;
@@ -201,6 +206,8 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          ends_at?: string | null;
+          starts_at?: string | null;
           emoji?: string | null;
           group_id?: string | null;
           hidden?: boolean;
@@ -214,6 +221,8 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          ends_at?: string | null;
+          starts_at?: string | null;
           emoji?: string | null;
           group_id?: string | null;
           hidden?: boolean;
@@ -323,6 +332,7 @@ export type Database = {
           branding_hidden: boolean;
           button_style: string;
           card_radius: string;
+          company: string | null;
           cover_url: string | null;
           created_at: string;
           cta_enabled: boolean;
@@ -336,6 +346,7 @@ export type Database = {
           font_family: string;
           id: string;
           is_pro: boolean;
+          job_title: string | null;
           pro_until: string | null;
           public_enabled: boolean;
           referral_code: string | null;
@@ -355,6 +366,7 @@ export type Database = {
           branding_hidden?: boolean;
           button_style?: string;
           card_radius?: string;
+          company?: string | null;
           cover_url?: string | null;
           created_at?: string;
           cta_enabled?: boolean;
@@ -368,6 +380,7 @@ export type Database = {
           font_family?: string;
           id: string;
           is_pro?: boolean;
+          job_title?: string | null;
           pro_until?: string | null;
           public_enabled?: boolean;
           referral_code?: string | null;
@@ -387,6 +400,7 @@ export type Database = {
           branding_hidden?: boolean;
           button_style?: string;
           card_radius?: string;
+          company?: string | null;
           cover_url?: string | null;
           created_at?: string;
           cta_enabled?: boolean;
@@ -400,6 +414,7 @@ export type Database = {
           font_family?: string;
           id?: string;
           is_pro?: boolean;
+          job_title?: string | null;
           pro_until?: string | null;
           public_enabled?: boolean;
           referral_code?: string | null;

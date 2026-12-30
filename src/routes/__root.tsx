@@ -64,7 +64,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=5" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover",
+      },
       { title: "MyTapCard — Your digital business card, one tap away" },
       {
         name: "description",
@@ -154,7 +157,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
               "@id": "https://mytapcard.space/#website",
               url: "https://mytapcard.space/",
               name: "MyTapCard",
-              description: "Next-generation digital business card and contactless identity platform",
+              description:
+                "Next-generation digital business card and contactless identity platform",
               inLanguage: "en-US",
               publisher: {
                 "@id": "https://mytapcard.space/#organization",
