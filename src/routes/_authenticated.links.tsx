@@ -386,7 +386,7 @@ function GroupStyleControls({
             {group.font_family && (
               <button
                 onClick={() => onChange(group.id, { font_family: null })}
-                className="text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                className="text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 Reset
               </button>
@@ -434,11 +434,11 @@ function GroupStyleControls({
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   Gradient end
                 </span>
                 {!isPro && (
-                  <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">
+                  <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
                     PRO
                   </span>
                 )}

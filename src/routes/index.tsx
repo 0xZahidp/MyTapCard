@@ -333,7 +333,7 @@ function PhoneMock() {
       <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-gradient-primary opacity-20 blur-3xl" />
       <div className="overflow-hidden rounded-[2rem] border border-border/70 bg-card p-2 shadow-elegant sm:rounded-[2.5rem] sm:p-3">
         <div className="relative overflow-hidden rounded-[1.5rem] bg-gradient-sand sm:rounded-[2rem]">
-          <div className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-full border border-white/60 bg-white/80 px-3 py-1.5 text-[0.65rem] font-semibold text-primary shadow-soft backdrop-blur sm:left-5 sm:top-5 sm:text-xs">
+          <div className="absolute left-3 top-3 z-10 flex items-center gap-2 rounded-full border border-white/60 bg-white/80 px-3 py-1.5 text-xs font-semibold text-primary shadow-soft backdrop-blur sm:left-5 sm:top-5 sm:text-xs">
             <span className="h-2 w-2 rounded-full bg-accent shadow-glow" />
             Build once. Share everywhere.
           </div>

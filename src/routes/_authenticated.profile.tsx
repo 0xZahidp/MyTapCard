@@ -451,7 +451,7 @@ function ProfilePage() {
             <Label htmlFor="username">
               Username
               {isPro ? (
-                <span className="ml-2 rounded-full bg-gradient-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                <span className="ml-2 rounded-full bg-gradient-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
                   {isTrial ? "TRIAL" : "PRO"}
                 </span>
               ) : (
@@ -717,27 +717,18 @@ function ProfilePage() {
         )}
       </section>
 
-      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur items-center justify-between md:bottom-4">
-        <div className="min-w-0" aria-live="polite">
-          <div className="text-sm font-semibold">
-            {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
-          </div>
-          <div className="hidden text-xs text-muted-foreground sm:block">
-            {hasUnsavedChanges
-              ? "Save before leaving this page so your public card stays up to date."
-              : "Your public profile is up to date."}
-          </div>
+      <p role="status" className="sr-only">
+        {hasUnsavedChanges ? "Unsaved changes" : ""}
+      </p>
+      {(hasUnsavedChanges || saving) && (
+        <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur md:bottom-4">
+          <span className="min-w-0 text-sm font-semibold">Unsaved changes</span>
+          <Button variant="hero" onClick={save} disabled={saving} className="shrink-0">
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            {saving ? "Saving…" : "Save profile"}
+          </Button>
         </div>
-        <Button
-          variant={hasUnsavedChanges ? "hero" : "outline"}
-          onClick={save}
-          disabled={saving || !hasUnsavedChanges}
-          className="shrink-0"
-        >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          {saving ? "Saving…" : "Save profile"}
-        </Button>
-      </div>
+      )}
 
       <ImageCropDialog
         open={cropOpen}

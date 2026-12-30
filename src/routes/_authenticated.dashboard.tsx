@@ -319,67 +319,43 @@ function DashboardPage() {
       {!domainNoticeDismissed && (
         <motion.section
           variants={itemVariants}
-          role="alert"
-          className="relative flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 pr-11 text-amber-950 shadow-soft dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between sm:pr-12"
+          aria-label="Domain notice"
+          className="flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 py-1 pl-3 pr-1 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
         >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 max-[359px]:hidden" />
+          <p className="min-w-0 flex-1 truncate font-medium">
+            <span className="sm:hidden">Old links stop Jan 21</span>
+            <span className="hidden sm:inline">
+              mytapcard.online links stop working on January 21, 2027
+            </span>
+          </p>
+          {newDomainUrl && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label="Copy new link"
+              className="h-10 shrink-0 px-2 font-semibold text-amber-950 underline underline-offset-2 hover:bg-amber-200/60 dark:text-amber-100 dark:hover:bg-amber-900/60"
+              onClick={() => {
+                navigator.clipboard.writeText(newDomainUrl);
+                toast.success("New link copied", {
+                  description: "Use it in your bios, QR codes and NFC cards.",
+                });
+              }}
+            >
+              Copy<span className="max-[359px]:hidden">new link</span>
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Dismiss domain notice"
             onClick={dismissDomainNotice}
-            className="absolute right-2.5 top-2.5 h-8 w-8 text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
+            className="h-10 w-10 shrink-0 text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
           >
             <X className="h-4 w-4" />
           </Button>
-          <div className="flex min-w-0 items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="min-w-0 flex-1 text-sm">
-              <div className="font-semibold leading-snug">
-                Domain Updated: Switch your shared link to mytapcard.space
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-amber-900/85 dark:text-amber-200/85 sm:text-sm">
-                <span className="font-mono font-medium">mytapcard.online</span> expires on{" "}
-                <strong>January 21, 2027</strong>. Please update your shared links, bios, and QR/NFC
-                cards
-                {newDomainUrl ? (
-                  <>
-                    {" "}
-                    to:{" "}
-                    <span className="break-all font-mono font-semibold underline underline-offset-2">
-                      {newDomainUrl}
-                    </span>
-                  </>
-                ) : (
-                  "."
-                )}
-              </p>
-            </div>
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-2 pl-8 sm:w-auto sm:shrink-0 sm:pl-0">
-            {newDomainUrl && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="flex-1 border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 sm:flex-initial"
-                onClick={() => {
-                  navigator.clipboard.writeText(newDomainUrl);
-                  toast.success("New mytapcard.space link copied");
-                }}
-              >
-                <Copy className="h-3.5 w-3.5" /> Copy New Link
-              </Button>
-            )}
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="flex-1 border-amber-400 bg-white text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 sm:flex-initial"
-            >
-              <Link to="/share">Share &amp; QR</Link>
-            </Button>
-          </div>
         </motion.section>
       )}
 
@@ -467,7 +443,7 @@ function DashboardPage() {
                     <Bar value={day.views} max={weekMax} className="bg-sand" />
                     <Bar value={day.taps} max={weekMax} className="bg-primary" />
                   </div>
-                  <div className="mt-2 text-[11px] font-medium text-muted-foreground">
+                  <div className="mt-2 text-xs font-medium text-muted-foreground">
                     {day.date.toLocaleDateString(undefined, { weekday: "short" })}
                   </div>
                 </li>
@@ -686,7 +662,7 @@ function Bar({ value, max, className }: { value: number; max: number; className:
   return (
     <div className="flex h-full w-full max-w-5 flex-col items-center justify-end">
       {value > 0 && (
-        <span className="mb-1 text-[10px] font-semibold tabular-nums text-muted-foreground">
+        <span className="mb-1 text-xs font-semibold tabular-nums text-muted-foreground">
           {value}
         </span>
       )}

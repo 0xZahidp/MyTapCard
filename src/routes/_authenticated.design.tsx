@@ -787,7 +787,7 @@ function matches(p: Profile, patch: Partial<DesignFields>) {
 
 function ProTag() {
   return (
-    <span className="rounded-full bg-gradient-primary px-2 py-0.5 text-[0.6875rem] font-bold text-primary-foreground">
+    <span className="rounded-full bg-gradient-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
       PRO
     </span>
   );

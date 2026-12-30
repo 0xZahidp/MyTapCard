@@ -837,11 +837,11 @@ export function BusinessCardStudio({
         </Button>
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-12 lg:items-start">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
         {/* LEFT / CENTER: Interactive 3D Card Preview */}
         <div className="flex flex-col items-center justify-center lg:col-span-7">
           <div
-            className="perspective-[1000px] cursor-pointer"
+            className="perspective-[1000px] max-w-full cursor-pointer"
             onClick={() => setIsFlipped(!isFlipped)}
             title="Click card to flip"
           >
@@ -1025,7 +1025,7 @@ export function BusinessCardStudio({
                     type="button"
                     onClick={() => setThemeId(tid)}
                     title={t.name}
-                    className={`group relative flex flex-col items-center gap-1 rounded-xl p-1.5 transition-all ${
+                    className={`group relative flex min-w-0 flex-col items-center gap-1 rounded-xl px-0 py-1.5 transition-all ${
                       active
                         ? "bg-primary/10 ring-2 ring-primary shadow-soft"
                         : "border border-border/60 hover:bg-secondary/40"
@@ -1048,7 +1048,7 @@ export function BusinessCardStudio({
                         </div>
                       )}
                     </div>
-                    <span className="truncate text-[10px] font-medium text-muted-foreground group-hover:text-foreground">
+                    <span className="max-w-full truncate text-xs font-medium tracking-tight text-muted-foreground group-hover:text-foreground">
                       {short}
                     </span>
                   </button>
@@ -1063,12 +1063,12 @@ export function BusinessCardStudio({
               <span className="flex items-center gap-1.5">
                 <Sliders className="h-3.5 w-3.5 text-primary" /> Card Details
               </span>
-              <span className="text-[10px] font-normal lowercase">live preview</span>
+              <span className="text-xs font-normal lowercase">live preview</span>
             </div>
 
             <div className="space-y-2.5">
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground">Name</label>
+                <label className="text-xs font-medium text-muted-foreground">Name</label>
                 <input
                   type="text"
                   value={name}
@@ -1078,7 +1078,7 @@ export function BusinessCardStudio({
               </div>
 
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground">Title / Role</label>
+                <label className="text-xs font-medium text-muted-foreground">Title / Role</label>
                 <input
                   type="text"
                   value={title}
@@ -1089,7 +1089,7 @@ export function BusinessCardStudio({
 
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                     <Phone className="h-3 w-3 text-primary" /> Phone Number
                   </label>
                   {phone.trim() && userId && (
@@ -1097,7 +1097,7 @@ export function BusinessCardStudio({
                       type="button"
                       onClick={savePhoneToAccount}
                       disabled={savingPhone || phone === initialPhone}
-                      className="text-[10px] font-semibold text-primary hover:underline disabled:opacity-50"
+                      className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
                     >
                       {savingPhone ? "Saving…" : phone === initialPhone ? "✓ Synced" : "Save"}
                     </button>
@@ -1124,7 +1124,7 @@ export function BusinessCardStudio({
                 type="button"
                 disabled={!phone.trim()}
                 onClick={() => setShowPhone(!showPhone)}
-                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
                   !phone.trim()
                     ? "opacity-40 cursor-not-allowed bg-muted text-muted-foreground"
                     : showPhone
@@ -1140,7 +1140,7 @@ export function BusinessCardStudio({
                 type="button"
                 disabled={!email.trim()}
                 onClick={() => setShowEmail(!showEmail)}
-                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
                   showEmail && email.trim()
                     ? "bg-primary/10 text-primary border border-primary/30"
                     : "bg-background text-muted-foreground border border-border"
@@ -1154,7 +1154,7 @@ export function BusinessCardStudio({
                 type="button"
                 disabled={!website.trim()}
                 onClick={() => setShowWebsite(!showWebsite)}
-                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
                   showWebsite && website.trim()
                     ? "bg-primary/10 text-primary border border-primary/30"
                     : "bg-background text-muted-foreground border border-border"
@@ -1167,7 +1167,7 @@ export function BusinessCardStudio({
               <button
                 type="button"
                 onClick={() => setShowNfcLogo(!showNfcLogo)}
-                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
                   showNfcLogo
                     ? "bg-primary/10 text-primary border border-primary/30"
                     : "bg-background text-muted-foreground border border-border"
@@ -1212,12 +1212,12 @@ export function BusinessCardStudio({
                 className="gap-1.5 text-xs truncate"
               >
                 <FileCheck className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Save PNG (300 DPI)</span>
+                <span className="truncate">Save PNG</span>
               </Button>
             </div>
 
-            <p className="text-center text-[10px] text-muted-foreground">
-              Vector resolution · Standard 85.6 × 54 mm
+            <p className="text-center text-xs text-muted-foreground">
+              Vector PDF · 300 DPI PNG · 85.6 × 54 mm
             </p>
           </div>
         </div>

@@ -575,7 +575,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-foreground">
         {n}
       </span>
-      <div>
+      <div className="min-w-0 flex-1">
         <div className="font-semibold">{title}</div>
         <div className="mt-0.5 text-muted-foreground">{children}</div>
       </div>

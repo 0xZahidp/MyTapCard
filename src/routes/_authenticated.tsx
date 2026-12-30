@@ -290,7 +290,7 @@ function AuthLayout() {
 }
 
 const tabClass = (active: boolean) =>
-  `flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
+  `flex flex-col items-center justify-center gap-0.5 text-xs font-semibold ${active ? "text-primary" : "text-muted-foreground"}`;
 const tabIconClass = (active: boolean) =>
   `grid h-7 w-12 place-items-center rounded-full transition-smooth ${active ? "bg-secondary" : ""}`;
 
@@ -305,7 +305,7 @@ function PlanBadge({
 }) {
   if (!isAdmin && !isPro) return null;
   return (
-    <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold">
+    <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
       {isAdmin ? "Admin" : isTrial ? "Trial" : "Pro"}
     </span>
   );

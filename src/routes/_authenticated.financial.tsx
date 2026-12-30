@@ -427,7 +427,7 @@ function PhoneNumberInput({
           onBlur={(e) => onChange(formatInternationalPhone(e.target.value, selected))}
         />
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Saved as {formatInternationalPhone(localValue, selected) || "an international number"}.
       </p>
     </div>

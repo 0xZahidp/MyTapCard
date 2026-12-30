@@ -155,7 +155,7 @@ export function ImageCropDialog({
                 <RefreshCw className="h-3.5 w-3.5" /> Reset
               </Button>
             </div>
-            <span className="font-mono text-[11px] opacity-70">
+            <span className="font-mono text-xs opacity-70">
               {Math.round(zoom * 100)}%
             </span>
           </div>
