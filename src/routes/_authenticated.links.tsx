@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { fontCss, fontLinks } from "@/lib/fonts";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus } from "@/hooks/use-pro";
@@ -21,12 +22,16 @@ import type { DetectedLink } from "@/lib/detect-link";
 import type { LinkRow } from "@/lib/link-platforms";
 
 export const Route = createFileRoute("/_authenticated/links")({
-  head: () => ({ meta: [{ title: "Links — MyTapCard" }] }),
+  head: () => ({
+    meta: [{ title: "Links — MyTapCard" }],
+    links: fontLinks(GROUP_FONTS.map((f) => f.id)),
+  }),
   component: LinksPage,
 });
 
 const GROUP_FONTS = [
   { id: "", name: "Default" },
+  { id: "jakarta", name: "Plus Jakarta" },
   { id: "inter", name: "Inter" },
   { id: "poppins", name: "Poppins" },
   { id: "playfair", name: "Playfair" },
@@ -323,7 +328,7 @@ function LinksPage() {
                 value={g.title}
                 onChange={(e) => updateGroup(g.id, { title: e.target.value })}
                 className="min-w-0 flex-1 border-0 bg-transparent px-1 text-base font-semibold focus-visible:ring-0"
-                style={{ fontFamily: fontStack(g.font_family) }}
+                style={{ fontFamily: fontCss(g.font_family) }}
               />
               <GroupStyleControls group={g} onChange={updateGroup} isPro={isPro} />
               <Switch
@@ -352,23 +357,6 @@ function LinksPage() {
       {user && <LinkAnalytics isPro={isPro} userId={user.id} links={links} />}
     </div>
   );
-}
-
-function fontStack(id: string | null | undefined) {
-  switch (id) {
-    case "inter":
-      return "'Inter', sans-serif";
-    case "poppins":
-      return "'Poppins', sans-serif";
-    case "playfair":
-      return "'Playfair Display', serif";
-    case "space":
-      return "'Space Grotesk', sans-serif";
-    case "mono":
-      return "'JetBrains Mono', monospace";
-    default:
-      return undefined;
-  }
 }
 
 function GroupStyleControls({
@@ -410,7 +398,7 @@ function GroupStyleControls({
                 key={f.id}
                 onClick={() => onChange(group.id, { font_family: f.id || null })}
                 className={`block w-full rounded-md px-3 py-2 text-left text-sm transition-smooth ${(group.font_family ?? "") === f.id ? "bg-secondary font-semibold" : "hover:bg-secondary/60"}`}
-                style={{ fontFamily: fontStack(f.id) }}
+                style={{ fontFamily: fontCss(f.id) }}
               >
                 {f.name}
               </button>

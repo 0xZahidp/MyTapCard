@@ -26,6 +26,8 @@ import { TiltCard } from "@/components/cards/tilt-card";
 import { SaveContactActions } from "@/components/cards/save-contact-button";
 import type { VCardContact } from "@/lib/vcard";
 import { CONTACT_SAVE, PROFILE_VIEW } from "@/lib/analytics";
+import { bannerAccent, initials, softAccent, solidAccent } from "@/lib/card-accent";
+import { DEFAULT_CARD_FONT, fontCss, fontLinks } from "@/lib/fonts";
 import { isLinkLive } from "@/lib/link-schedule";
 import { isMissingColumn } from "@/lib/missing-column";
 import { readSource, withoutSource } from "@/lib/visit-source";
@@ -123,7 +125,14 @@ export const Route = createFileRoute("/$username")({
         { name: "twitter:description", content: bio },
         { name: "twitter:image", content: avatar },
       ],
-      links: [{ rel: "canonical", href: canonicalUrl }],
+      links: [
+        { rel: "canonical", href: canonicalUrl },
+        // Only the fonts this card uses
+        ...fontLinks([
+          loaderData.profile.font_family || DEFAULT_CARD_FONT,
+          ...loaderData.groups.map((group) => group.font_family),
+        ]),
+      ],
       scripts: [
         {
           type: "application/ld+json",
@@ -595,29 +604,9 @@ function PublicProfile() {
       : (ACCENTS[accentKey] ?? ACCENTS.deep);
   const btnRadius = BTN_RADIUS[(profile as any).button_style ?? "rounded"] ?? BTN_RADIUS.rounded;
   const bgClass = BG_CLASS[(profile as any).background_style ?? "hero"] ?? BG_CLASS.hero;
-  const accentStyle = { background: `linear-gradient(135deg, ${accent.from}, ${accent.to})` };
-  const fontFamily = (profile as any).font_family ?? "inter";
-  const fontStack: Record<string, string> = {
-    inter: "'Inter', system-ui, sans-serif",
-    poppins: "'Poppins', system-ui, sans-serif",
-    playfair: "'Playfair Display', Georgia, serif",
-    mono: "'JetBrains Mono', ui-monospace, monospace",
-    space: "'Space Grotesk', system-ui, sans-serif",
-    dmsans: "'DM Sans', system-ui, sans-serif",
-    montserrat: "'Montserrat', system-ui, sans-serif",
-    lora: "'Lora', Georgia, serif",
-    merriweather: "'Merriweather', Georgia, serif",
-    bebas: "'Bebas Neue', Impact, sans-serif",
-    caveat: "'Caveat', cursive",
-    firacode: "'Fira Code', ui-monospace, monospace",
-    manrope: "'Manrope', system-ui, sans-serif",
-    sora: "'Sora', system-ui, sans-serif",
-    cormorant: "'Cormorant Garamond', Georgia, serif",
-    libre: "'Libre Baskerville', Georgia, serif",
-    archivo: "'Archivo Black', Impact, sans-serif",
-    fraunces: "'Fraunces', Georgia, serif",
-    "roboto-mono": "'Roboto Mono', ui-monospace, monospace",
-  };
+  const accentStyle = solidAccent(accent.from, accent.to);
+  const iconStyle = softAccent(accent.from, accent.to, !!themeClass);
+  const fontFamily = fontCss(profile.font_family) ?? fontCss(DEFAULT_CARD_FONT);
   const avatarShape = (profile as any).avatar_shape ?? "circle";
   const avatarRadius =
     avatarShape === "square"
@@ -641,8 +630,7 @@ function PublicProfile() {
 
   // Pro-only animation classes
   const proCard = isPro ? "pro-rise" : "";
-  const proCta = isPro ? "pro-shimmer pro-glow" : "";
-  const proAvatar = isPro ? "pro-glow" : "";
+  const proSave = isPro ? "pro-shimmer" : "";
 
   const ctaEnabled = (profile as any).cta_enabled !== false;
   const ctaLabel = (profile as any).cta_label || "Let's Work Together";
@@ -676,63 +664,59 @@ function PublicProfile() {
     email: primaryEmail,
     url: typeof window !== "undefined" ? withoutSource(window.location.href) : undefined,
   };
+  const nameInitials = initials(profile.display_name || profile.username);
   const role = [profile.job_title, profile.company].filter((part) => part?.trim()).join(" · ");
 
   return (
-    <div className={themeClass} style={{ fontFamily: fontStack[fontFamily] ?? fontStack.inter }}>
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bebas+Neue&family=Caveat:wght@500;700&family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;700&family=Fira+Code:wght@400;600&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;500;700&family=Poppins:wght@400;500;600;700&family=Roboto+Mono:wght@400;600&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap"
-        rel="stylesheet"
-      />
+    <div className={themeClass} style={{ fontFamily, fontSynthesisWeight: "none" }}>
       <div className={`min-h-screen ${bgClass} text-foreground`}>
         <div className="mx-auto max-w-md px-3 pb-10 pt-4 sm:px-4 sm:pt-8">
           {/* Profile card */}
-          <TiltCard
-            className={cardRadius}
-            style={isPro ? { animationDelay: "0ms" } : undefined}
-          >
+          <TiltCard className={cardRadius} style={isPro ? { animationDelay: "0ms" } : undefined}>
             <section
-              className={`${cardRadius} overflow-hidden bg-card px-5 pb-5 text-center text-card-foreground shadow-elegant ${proCard}`}
+              className={`${cardRadius} overflow-hidden bg-card px-5 pb-5 text-center text-card-foreground shadow-soft ${proCard}`}
             >
-              <div className="-mx-5 h-24" style={accentStyle} />
-              <div
-                className={`relative mx-auto -mt-14 mb-3 inline-flex ${avatarRadius} ${proAvatar}`}
-                style={{ color: accent.from }}
-              >
+              <div className="-mx-5 h-20" style={bannerAccent(accent.from, accent.to)} />
+              <div className="relative mx-auto -mt-14 mb-3 w-fit">
                 <Avatar className={`h-28 w-28 ring-4 ring-card ${avatarRadius}`}>
                   <AvatarImage
                     src={profile.avatar_url ?? undefined}
                     alt={profile.display_name ?? profile.username ?? ""}
-                    className={avatarRadius}
+                    className={`object-cover ${avatarRadius}`}
                   />
-                  <AvatarFallback className={`bg-secondary ${avatarRadius}`}>
-                    <UserIcon className="h-8 w-8 text-muted-foreground" />
+                  <AvatarFallback
+                    className={`text-3xl font-bold ${avatarRadius}`}
+                    style={iconStyle}
+                  >
+                    {nameInitials || <UserIcon className="h-8 w-8" />}
                   </AvatarFallback>
                 </Avatar>
               </div>
-              <div className="flex items-center justify-center gap-2">
-                <h1 className="text-2xl font-bold">{profile.display_name ?? profile.username}</h1>
+              <h1
+                className="text-balance break-words text-[1.625rem] font-bold leading-tight"
+                style={{ fontFamily: "inherit" }}
+              >
+                {profile.display_name ?? profile.username}
                 {showVerifiedBadge && (
                   <span
-                    className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[11px] font-bold text-primary-foreground shadow-soft"
+                    className="ml-1.5 inline-block align-[-0.1em]"
+                    style={{ color: iconStyle.color }}
+                    role="img"
+                    aria-label="Verified"
                     title="Verified"
                   >
-                    <BadgeCheck className="h-3.5 w-3.5" /> Verified
+                    <BadgeCheck className="h-[0.9em] w-[0.9em]" />
                   </span>
                 )}
-              </div>
+              </h1>
+              {role && <p className="mt-1.5 text-base font-medium leading-snug">{role}</p>}
               {profile.username && (
-                <div className="mt-1 text-sm font-medium text-muted-foreground">
-                  @{profile.username}
-                </div>
+                <div className="mt-1 text-sm text-muted-foreground">@{profile.username}</div>
               )}
-              {role && <p className="mt-1 text-sm font-medium">{role}</p>}
               {profile.bio && (
                 <FormattedBio
                   value={profile.bio}
-                  className="mt-2 space-y-2 text-sm text-muted-foreground"
+                  className="mt-3 space-y-2 text-[0.9375rem] leading-relaxed text-muted-foreground"
                 />
               )}
 
@@ -742,7 +726,8 @@ function PublicProfile() {
                 onSave={() => logEvent(profile.id, CONTACT_SAVE, "profile")}
                 accentStyle={accentStyle}
                 btnRadius={btnRadius}
-                className="mt-5 pt-1"
+                className="mt-5"
+                saveClassName={proSave}
               />
             </section>
           </TiltCard>
@@ -751,26 +736,27 @@ function PublicProfile() {
           {ctaEnabled && ctaHref && (
             <a
               href={ctaHref}
-              className={`mt-4 block ${btnRadius} px-5 py-4 text-center font-semibold text-white shadow-elegant transition-smooth hover:-translate-y-0.5 ${proCta} ${proCard}`}
-              style={{ ...accentStyle, animationDelay: isPro ? "100ms" : undefined } as any}
+              className={`mt-3 flex items-center justify-center gap-2 border border-border bg-card px-5 py-3.5 font-semibold text-card-foreground shadow-soft transition-smooth hover:bg-secondary ${btnRadius} ${proCard}`}
+              style={isPro ? { animationDelay: "100ms" } : undefined}
             >
-              <Sparkles className="mr-2 inline h-4 w-4" /> {ctaLabel}
+              <Sparkles className="h-4 w-4 shrink-0" style={{ color: iconStyle.color }} />
+              <span className="min-w-0 break-words">{ctaLabel}</span>
             </a>
           )}
 
           {showTabs && (
-            <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-card p-1 text-card-foreground shadow-soft">
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl bg-card p-1 text-card-foreground shadow-soft">
               <button
                 onClick={() => setTab("links")}
-                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-smooth ${tab === "links" ? "text-white shadow-soft" : "text-muted-foreground"}`}
-                style={tab === "links" ? accentStyle : undefined}
+                aria-pressed={tab === "links"}
+                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-smooth ${tab === "links" ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
               >
                 <Link2 className="h-4 w-4" /> Links
               </button>
               <button
                 onClick={() => setTab("financial")}
-                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-smooth ${tab === "financial" ? "text-white shadow-soft" : "text-muted-foreground"}`}
-                style={tab === "financial" ? accentStyle : undefined}
+                aria-pressed={tab === "financial"}
+                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-smooth ${tab === "financial" ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
               >
                 <Wallet className="h-4 w-4" /> Financial
               </button>
@@ -778,16 +764,16 @@ function PublicProfile() {
           )}
 
           {showLinksTab && (showTabs ? tab === "links" : true) && (
-            <div className="mt-4 space-y-4">
+            <div className="mt-3 space-y-3">
               {ungroupedItems.length > 0 && (
                 <div className={proCard} style={isPro ? { animationDelay: "180ms" } : undefined}>
-                  <LinkCard title="Links" radius={cardRadius} accentStyle={accentStyle}>
+                  <LinkCard title="Links" hideTitle radius={cardRadius}>
                     {ungroupedItems.map((it: any, i: number) =>
                       it.kind === "link" ? (
                         <LinkRow
                           key={it.item.id}
                           link={it.item}
-                          accentStyle={accentStyle}
+                          iconStyle={iconStyle}
                           btnRadius={btnRadius}
                           onClick={() => logClick(it.item)}
                         />
@@ -808,13 +794,11 @@ function PublicProfile() {
                 const items = scopeItems(g.id);
                 if (items.length === 0) return null;
                 const groupAccent = g.accent_from
-                  ? {
-                      background: `linear-gradient(135deg, ${g.accent_from}, ${g.accent_to || g.accent_from})`,
-                    }
+                  ? solidAccent(g.accent_from, g.accent_to || g.accent_from)
                   : accentStyle;
-                const groupFont = g.font_family
-                  ? (fontStack[g.font_family] ?? undefined)
-                  : undefined;
+                const groupIcon = g.accent_from
+                  ? softAccent(g.accent_from, g.accent_to || g.accent_from, !!themeClass)
+                  : iconStyle;
                 return (
                   <div
                     key={g.id}
@@ -824,15 +808,14 @@ function PublicProfile() {
                     <LinkCard
                       title={g.title || "Links"}
                       radius={cardRadius}
-                      accentStyle={groupAccent}
-                      fontFamily={groupFont}
+                      fontFamily={fontCss(g.font_family)}
                     >
                       {items.map((it: any, ii: number) =>
                         it.kind === "link" ? (
                           <LinkRow
                             key={it.item.id}
                             link={it.item}
-                            accentStyle={groupAccent}
+                            iconStyle={groupIcon}
                             btnRadius={btnRadius}
                             onClick={() => logClick(it.item)}
                           />
@@ -855,26 +838,26 @@ function PublicProfile() {
 
           {showFinancialTab && (showTabs ? tab === "financial" : true) && (
             <div
-              className={`mt-4 ${proCard}`}
+              className={`mt-3 ${proCard}`}
               style={isPro ? { animationDelay: "180ms" } : undefined}
             >
               <LinkCard
                 title={profile.financial_title || "Financial"}
+                hideTitle={showTabs && (profile.financial_title || "Financial") === "Financial"}
                 radius={cardRadius}
-                accentStyle={accentStyle}
               >
                 {financial.map((m: any) => (
-                  <FinancialItem key={m.id} method={m} accentStyle={accentStyle} />
+                  <FinancialItem key={m.id} method={m} iconStyle={iconStyle} />
                 ))}
               </LinkCard>
             </div>
           )}
 
           {!profile.branding_hidden && (
-            <div className="mt-8 text-center">
+            <div className="mt-6 text-center">
               <Link
                 to="/"
-                className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-block rounded-full bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 © 2026 <span className="font-bold text-foreground">MyTapCard</span>
               </Link>
@@ -888,23 +871,29 @@ function PublicProfile() {
 
 function LinkCard({
   title,
+  hideTitle,
   children,
   radius,
-  accentStyle,
   fontFamily,
 }: {
   title: string;
+  /** Keep the heading for screen readers only */
+  hideTitle?: boolean;
   children: React.ReactNode;
   radius: string;
-  accentStyle: React.CSSProperties;
   fontFamily?: string;
 }) {
   return (
     <section
-      className={`bg-card p-5 text-card-foreground shadow-elegant ${radius}`}
+      className={`bg-card p-3 text-card-foreground shadow-soft ${radius}`}
       style={fontFamily ? { fontFamily } : undefined}
     >
-      <h2 className="mb-3 text-base font-semibold">{title}</h2>
+      <h2
+        className={hideTitle ? "sr-only" : "px-2 pb-2.5 pt-1 text-base font-semibold"}
+        style={{ fontFamily: "inherit" }}
+      >
+        {title}
+      </h2>
       <div className="space-y-2">{children}</div>
     </section>
   );
@@ -943,12 +932,12 @@ function BrandIcon({ file, alt }: { file: string; alt: string }) {
 
 function LinkRow({
   link,
-  accentStyle,
+  iconStyle,
   btnRadius,
   onClick,
 }: {
   link: any;
-  accentStyle: React.CSSProperties;
+  iconStyle: React.CSSProperties;
   btnRadius?: string;
   onClick?: () => void;
 }) {
@@ -970,19 +959,19 @@ function LinkRow({
       target={isExternal ? "_blank" : undefined}
       rel={isExternal ? "noreferrer" : undefined}
       onClick={onClick}
-      className={`group flex items-center justify-between gap-3 ${radius} bg-secondary/60 px-4 py-3.5 font-medium text-secondary-foreground transition-smooth hover:-translate-y-0.5 hover:bg-secondary`}
+      className={`group flex items-center justify-between gap-3 ${radius} bg-secondary/60 px-3 py-2.5 font-medium text-secondary-foreground transition-smooth hover:-translate-y-0.5 hover:bg-secondary`}
     >
       <span className="flex min-w-0 items-center gap-3">
         <span
-          className={`grid h-9 w-9 shrink-0 place-items-center ${radius === "rounded-full" ? "rounded-full" : "rounded-xl"} text-white shadow-soft text-base`}
-          style={accentStyle}
+          className={`grid h-9 w-9 shrink-0 place-items-center ${radius === "rounded-full" ? "rounded-full" : "rounded-xl"} text-base`}
+          style={iconStyle}
         >
           {link.emoji ? <span className="leading-none">{link.emoji}</span> : linkIcon(link)}
         </span>
         <span className="min-w-0">
           <span className="block truncate">{label}</span>
           {subtext && (
-            <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
+            <span className="block truncate text-[0.8125rem] font-normal text-muted-foreground">
               {subtext}
             </span>
           )}
@@ -1065,13 +1054,7 @@ function CopyableField({
   );
 }
 
-function FinancialItem({
-  method,
-  accentStyle,
-}: {
-  method: any;
-  accentStyle?: React.CSSProperties;
-}) {
+function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.CSSProperties }) {
   const href = buildFinancialHref(method);
   const typeLabel = FINANCIAL_LABELS[method.type] ?? method.type;
   const label = method.label || typeLabel;
@@ -1090,10 +1073,7 @@ function FinancialItem({
     return (
       <div className="rounded-2xl bg-secondary/60 p-4 text-secondary-foreground">
         <div className="flex items-start gap-3">
-          <div
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-soft"
-            style={accentStyle}
-          >
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={iconStyle}>
             {FINANCIAL_ICON_FILES[method.type] ? (
               <BrandIcon file={FINANCIAL_ICON_FILES[method.type]} alt={typeLabel} />
             ) : (
@@ -1124,10 +1104,7 @@ function FinancialItem({
 
   const inner = (
     <div className="flex items-start gap-3">
-      <div
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-soft"
-        style={accentStyle}
-      >
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={iconStyle}>
         {FINANCIAL_ICON_FILES[method.type] ? (
           <BrandIcon file={FINANCIAL_ICON_FILES[method.type]} alt={typeLabel} />
         ) : (
@@ -1222,7 +1199,9 @@ function CardBlock({
   }
 
   if (card.kind === "highlight") {
-    const bg = card.bg_color ? customStyle : { ...accentStyle, color: card.text_color || "#fff" };
+    const bg = card.bg_color
+      ? customStyle
+      : { ...accentStyle, color: card.text_color || accentStyle.color };
     return (
       <motion.div
         {...motionProps}
