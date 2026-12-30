@@ -132,6 +132,9 @@ After the SQL, check these on the live site with your real account:
 - [ ] Email signature: copy it and paste it into Gmail
 - [ ] Admin: a payment with a receipt still shows its picture
 - [ ] Open `/@yourusername`: it goes to your card
+- [ ] Admin → Payments: every method that is on has your real number
+- [ ] Financial: bank accounts added earlier as "Bank / IBAN" now open as "Another country". For an
+      account in Bangladesh, tap **Bangladesh** and choose the bank to get its logo
 
 ## 3. Get the code at home
 
@@ -181,6 +184,20 @@ Supabase → **Authentication** → **URL Configuration** → **Redirect URLs**.
 - **NFC tags:** rewrite them with the NFC link from Share. Old tags still work too.
 - **Old domain:** `mytapcard.online` expires on January 21, 2027. Codes and tags that use it stop
   working then, so replace those first.
+
+## 6. Optional: more bank logos
+
+No SQL needed. Banks without a logo show their short name in a small box, so nothing looks broken.
+
+These have a logo: AB Bank, Al-Arafah, Bank Asia, Dutch-Bangla, Eastern Bank, Mutual Trust and
+Sonali. To add another one:
+
+1. Save the logo from the bank's own website or its Wikipedia page (SVG or PNG).
+2. Put the file in `public/bank-logos/`, for example `brac.svg`.
+3. In `src/lib/payment-methods.ts`, find the bank and add the file name:
+   `{ name: "BRAC Bank", short: "BRAC", logo: "brac.svg" }`.
+
+The logos belong to the banks. They are only there to show which bank an account is with.
 
 ## Good to know
 

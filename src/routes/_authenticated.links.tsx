@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { fontCss, fontLinks } from "@/lib/fonts";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus } from "@/hooks/use-pro";
@@ -262,7 +263,7 @@ function LinksPage() {
     return [...ls, ...cs].sort((a, b) => a.position - b.position);
   }
 
-  if (loading || proLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (loading || proLoading) return <PageLoader />;
 
   const ungrouped = scopeItems(null);
 

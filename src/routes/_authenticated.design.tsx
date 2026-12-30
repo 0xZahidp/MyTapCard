@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus } from "@/hooks/use-pro";
@@ -447,7 +448,7 @@ function DesignPage() {
 
   const design = useMemo(() => (p ? pickDesign(p) : {}), [p]);
 
-  if (loading || proLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (loading || proLoading) return <PageLoader />;
   if (!p)
     return <div className="text-muted-foreground">Your profile couldn't be loaded. Try again.</div>;
 

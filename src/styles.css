@@ -499,3 +499,52 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Logo loader: the card taps, then its NFC waves light up */
+.logo-loader-tile {
+  animation: logo-tap 1.4s ease-in-out infinite;
+}
+.logo-loader-ring {
+  animation: logo-ring 1.4s ease-out infinite;
+}
+.logo-loader-mark .nfc-wave {
+  animation: logo-wave 1.4s ease-in-out infinite;
+}
+.logo-loader-mark .nfc-wave-outer {
+  animation-delay: 0.18s;
+}
+@keyframes logo-tap {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  20% {
+    transform: scale(0.92);
+  }
+}
+@keyframes logo-ring {
+  0%,
+  20% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes logo-wave {
+  0%,
+  15%,
+  100% {
+    opacity: 0.2;
+  }
+  40%,
+  70% {
+    opacity: 1;
+  }
+}

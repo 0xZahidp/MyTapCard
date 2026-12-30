@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -174,7 +175,7 @@ function SubscriptionPage() {
     reload();
   }
 
-  if (loading) return <div className="text-muted-foreground">Loading…</div>;
+  if (loading) return <PageLoader />;
 
   return (
     <div className="space-y-8">

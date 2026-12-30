@@ -1,4 +1,4 @@
-import { LoaderCircle } from "lucide-react";
+import { LogoLoader } from "@/components/brand/logo-loader";
 
 import {
   createContext,
@@ -68,14 +68,12 @@ function GlobalLoadingOverlay({ visible }: { visible: boolean }) {
 
   return (
     <div
-      aria-hidden={false}
+      role="status"
       className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center transition-all duration-300 opacity-100"
     >
       <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
       <div className="relative flex min-w-40 items-center gap-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-elegant">
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-primary text-primary-foreground shadow-soft">
-          <LoaderCircle className="h-5 w-5 animate-spin" />
-        </div>
+        <LogoLoader className="h-11 w-11" />
         <div>
           <div className="text-sm font-semibold text-foreground">Working on it</div>
           <div className="text-xs text-muted-foreground">Please wait a moment…</div>

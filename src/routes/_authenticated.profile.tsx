@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isMissingColumn } from "@/lib/missing-column";
 import { z } from "zod";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus } from "@/hooks/use-pro";
@@ -347,7 +348,7 @@ function ProfilePage() {
     });
   }
 
-  if (loading || proLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (loading || proLoading) return <PageLoader />;
   if (!profile) return <div>No profile</div>;
 
   const publicUrl = savedProfile?.username

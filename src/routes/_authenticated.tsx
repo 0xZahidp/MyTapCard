@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { MyTapCardLogo } from "@/components/brand/mytapcard-logo";
 import {
   User,
@@ -119,10 +120,7 @@ function AuthLayout() {
     window.localStorage.setItem(noticeKey, "shown");
   }, [isPro, proUntil, user]);
 
-  if (loading || !user)
-    return (
-      <div className="grid min-h-screen place-items-center text-muted-foreground">Loading…</div>
-    );
+  if (loading || !user) return <PageLoader fullScreen />;
 
   async function logout() {
     await supabase.auth.signOut();
