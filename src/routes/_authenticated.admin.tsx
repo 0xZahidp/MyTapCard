@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { ReceiptImage } from "@/components/payments/receipt-image";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -415,18 +416,7 @@ function AdminPageInner() {
             </div>
             {p.proof_url && (
               <div className="pt-1">
-                <a
-                  href={p.proof_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-block overflow-hidden rounded-lg border border-border"
-                >
-                  <img
-                    src={p.proof_url}
-                    alt={`Receipt for ${p.order_id}`}
-                    className="h-24 w-auto max-w-[220px] object-cover"
-                  />
-                </a>
+                <ReceiptImage proofUrl={p.proof_url} orderId={p.order_id} />
               </div>
             )}
             {p.rejection_reason && (

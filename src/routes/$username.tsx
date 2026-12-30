@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,18 @@ import { isLinkLive } from "@/lib/link-schedule";
 import { readSource, withoutSource } from "@/lib/visit-source";
 
 export const Route = createFileRoute("/$username")({
+  // Printed cards say /@name. Usernames can't contain "@", so this is always the same card.
+  beforeLoad: ({ params, location }) => {
+    if (params.username.startsWith("@")) {
+      throw redirect({
+        to: "/$username",
+        params: { username: params.username.slice(1) },
+        search: location.search,
+        statusCode: 301,
+        replace: true,
+      });
+    }
+  },
   loader: async ({ params }) => {
     const { data: profile } = await supabase
       .from("profiles")

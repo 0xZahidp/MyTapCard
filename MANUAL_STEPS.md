@@ -55,6 +55,51 @@ WHERE table_schema = 'public'
   );
 ```
 
+### Second SQL: make payment receipts private
+
+Run this as its own query, also in **SQL Editor**. It deletes nothing and is safe to run twice.
+
+```sql
+-- Payment receipts: only the person who uploaded one, and admins, can open it.
+-- Before this, anyone could list and open every receipt.
+-- Deletes nothing. Safe to run more than once.
+
+-- 1. Turn off public links for the bucket
+UPDATE storage.buckets SET public = false WHERE id = 'payment-proofs';
+
+-- 2. Replace the "everyone can read" rule
+DROP POLICY IF EXISTS "Payment proofs are publicly readable" ON storage.objects;
+DROP POLICY IF EXISTS "Payment proofs: owner and admins can read" ON storage.objects;
+CREATE POLICY "Payment proofs: owner and admins can read"
+  ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'payment-proofs'
+    AND (
+      auth.uid()::text = (storage.foldername(name))[1]
+      OR public.has_role(auth.uid(), 'admin')
+    )
+  );
+```
+
+It is saved in `supabase/migrations/20261231010000_private_payment_receipts.sql`.
+
+Check it worked. `public` must be `false`, and the only `SELECT` rule for receipts must be
+"Payment proofs: owner and admins can read":
+
+```sql
+SELECT id, public FROM storage.buckets WHERE id = 'payment-proofs';
+```
+
+```sql
+SELECT policyname, cmd, qual FROM pg_policies
+WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('SELECT', 'ALL');
+```
+
+- Until you deploy, the admin page on the live site shows broken receipt pictures. The receipts are
+  safe, and they show again after step 5.
+- Don't run the old file `20261129000000_international_payments.sql` again: it makes the receipts
+  public. If you ever do, run the SQL above again afterwards.
+
 ## 2. Fill in `.env.local`
 
 The file is in the project folder on the PC where this was built. Git ignores it, so on another
@@ -96,6 +141,8 @@ Check these with your real account:
 - [ ] Links: schedule a link for later. It must not show on your card yet
 - [ ] Share: scan the QR code, then look for the visit under Links → Analytics
 - [ ] Email signature: copy it and paste it into Gmail
+- [ ] Admin: a payment with a receipt still shows its picture
+- [ ] Open `/@yourusername`: it goes to your card
 
 ## 4. Get the code at home
 
@@ -138,11 +185,7 @@ environment variables are needed.
 
 ## Found on the way, not changed
 
-1. **Privacy:** the storage bucket with payment receipts (`payment-proofs`) is public. Anyone with
-   a file's link can open it.
-2. The business card studio and the README print `mytapcard.space/@username`, but that address shows
-   "Profile not found". Only `mytapcard.space/username` works.
-3. The generated route list mentioned a trial reminder job (`/api/cron/trial-reminders`), but its
+1. The generated route list mentioned a trial reminder job (`/api/cron/trial-reminders`), but its
    file was never in the repository. If you have it at home, add it as
    `src/routes/api.cron.trial-reminders.ts`.
-4. `npm ci` reports 29 known vulnerabilities in packages (2 critical, 11 high).
+2. `npm ci` reports 29 known vulnerabilities in packages (2 critical, 11 high).
