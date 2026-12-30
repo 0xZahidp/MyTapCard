@@ -13,6 +13,7 @@ import { FolderPlus, Pencil, Plus, Sticker, Trash2, Type } from "lucide-react";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { moveItem } from "@/lib/reorder";
 import { savePositions, type MixedItem } from "@/lib/reorder-mixed";
+import { restoreItem } from "@/lib/restore-item";
 import { CardEditor, type CardRow } from "@/components/cards/card-editor";
 import { LinkAnalytics } from "@/components/analytics/link-analytics";
 import { LinkEditor } from "@/components/links/link-editor";
@@ -38,6 +39,9 @@ const GROUP_FONTS = [
   { id: "space", name: "Space Grotesk" },
   { id: "mono", name: "Mono" },
 ];
+
+/** Sent after an undo, because the page may have been left and opened again since the delete */
+const LINKS_CHANGED = "mytapcard:links-changed";
 
 interface Group {
   id: string;
@@ -84,6 +88,8 @@ function LinksPage() {
   }
   useEffect(() => {
     reload();
+    window.addEventListener(LINKS_CHANGED, reload);
+    return () => window.removeEventListener(LINKS_CHANGED, reload);
   }, [user]);
 
   async function addGroup() {
@@ -206,16 +212,48 @@ function LinksPage() {
     await supabase.from("link_groups").delete().eq("id", id);
     reload();
   }
-  async function deleteLink(id: string) {
-    await supabase.from("links").delete().eq("id", id);
-    reload();
-  }
-  async function deleteCard(id: string) {
-    await supabase
-      .from("link_cards" as any)
-      .delete()
-      .eq("id", id);
-    reload();
+  /** Hides the row right away, deletes it, then offers to bring it back. */
+  function deleteItem(table: MixedItem["table"], row: LinkRow | CardRow) {
+    const name = table === "links" ? "Link" : "Card";
+    const index = scopeItems(row.group_id).findIndex(
+      (item) => (item.kind === "link" ? item.link.id : item.card.id) === row.id,
+    );
+    if (table === "links") setLinks((ls) => ls.filter((l) => l.id !== row.id));
+    else setCards((cs) => cs.filter((c) => c.id !== row.id));
+    saving.current = saving.current.then(async () => {
+      const { error } = await supabase
+        .from(table as "links")
+        .delete()
+        .eq("id", row.id);
+      if (error) {
+        toast.error(`Couldn't delete it: ${error.message}`);
+        await reload();
+        return;
+      }
+      showUndo(0);
+    });
+
+    function showUndo(attempt: number) {
+      toast(attempt ? `${name} not restored yet` : `${name} deleted`, {
+        duration: 8000,
+        action: { label: attempt ? "Try again" : "Undo", onClick: () => undo(attempt) },
+        actionButtonStyle: { height: 36, padding: "0 16px", fontSize: 14 },
+      });
+    }
+    function undo(attempt: number) {
+      saving.current = saving.current.then(async () => {
+        const { error, groupGone } = await restoreItem({ table, row, index });
+        if (error) {
+          toast.error(`Couldn't bring it back: ${error}`);
+          showUndo(attempt + 1);
+          return;
+        }
+        toast.success(
+          groupGone ? `${name} restored, outside its deleted group` : `${name} restored`,
+        );
+        window.dispatchEvent(new Event(LINKS_CHANGED));
+      });
+    }
   }
 
   // Links and cards of one group (or none), in the order people see them
@@ -258,7 +296,7 @@ function LinksPage() {
               link={it.link}
               isPro={isPro}
               onChange={updateLink}
-              onDelete={deleteLink}
+              onDelete={() => deleteItem("links", it.link)}
               controls={controls}
             />
           ) : (
@@ -267,7 +305,7 @@ function LinksPage() {
               card={it.card}
               isPro={isPro}
               onChange={updateCard}
-              onDelete={deleteCard}
+              onDelete={() => deleteItem("link_cards", it.card)}
               controls={controls}
             />
           );
@@ -434,9 +472,7 @@ function GroupStyleControls({
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground">
-                  Gradient end
-                </span>
+                <span className="text-xs font-semibold text-muted-foreground">Gradient end</span>
                 {!isPro && (
                   <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
                     PRO
