@@ -23,10 +23,12 @@
 
   <!-- Brand Mark -->
   <g transform="translate(96 155) scale(2.1)">
-    <path d="M10.5 47.2C8.8 44.5 9.4 40.9 11.2 36.8L18.4 20.6C20.2 16.6 24.9 15.8 27.9 18.9L36.8 28.1L23.5 48.2C20.6 52.5 13.4 51.9 10.5 47.2Z" fill="url(#og-m1)"/>
-    <rect x="34" y="17" width="13.5" height="34.5" rx="6.75" fill="#FAF9FF"/>
-    <path d="M46.5 15.2C49.5 15.2 51.8 17.5 51.8 20.5" stroke="url(#og-nfc)" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="M46.5 9.5C52.6 9.5 57.5 14.4 57.5 20.5" stroke="url(#og-nfc)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M15.5 45.5L22.5 22.5" stroke="#C8C3D8" stroke-width="11.5" stroke-linecap="round"/>
+    <path d="M43.5 22.5V45.5" stroke="#C8C3D8" stroke-width="11.5" stroke-linecap="round"/>
+    <path d="M22.5 22.5L33 35.5L43.5 22.5" stroke="#190D30" stroke-opacity="0.28" stroke-width="13.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M22.5 22.5L33 35L43.5 22.5" stroke="#FAF9FF" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M47.5 14.2C50.2 14.2 52.3 16.3 52.3 19" stroke="url(#og-nfc)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M47.5 8.8C53.2 8.8 57.8 13.4 57.8 19" stroke="url(#og-nfc)" stroke-width="3.2" stroke-linecap="round"/>
   </g>
 
   <text x="96" y="370" fill="#FAF9FF" font-family="Space Grotesk, Inter, system-ui, sans-serif" font-size="72" font-weight="700" letter-spacing="-2">MyTapCard</text>
