@@ -11,8 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MyTapCardLogo } from "@/components/brand/mytapcard-logo";
 import {
-  CreditCard,
   User,
   Link2,
   QrCode,
@@ -40,6 +40,7 @@ const nav = [
   { to: "/links", label: "Links", icon: Link2 },
   { to: "/design", label: "Design", icon: Palette },
   { to: "/financial", label: "Financial", icon: Wallet },
+  { to: "/pro-tools", label: "Pro tools", icon: Crown },
   { to: "/share", label: "Share", icon: QrCode },
   { to: "/preview", label: "Preview", icon: Eye },
   { to: "/subscription", label: "Subscription", icon: Crown },
@@ -138,11 +139,8 @@ function AuthLayout() {
     <div className="min-h-screen bg-cream/40">
       {/* Top bar (mobile) */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur md:hidden">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
-            <CreditCard className="h-4 w-4 text-primary-foreground" />
-          </div>
-          <span className="font-bold">MyTapCard</span>
+        <Link to="/" className="flex items-center">
+          <MyTapCardLogo size="sm" />
         </Link>
         <Button
           variant="ghost"
@@ -163,11 +161,8 @@ function AuthLayout() {
           className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-border bg-card transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
         >
           <div className="flex h-14 items-center justify-between border-b border-border px-4 md:hidden">
-            <Link to="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary">
-                <CreditCard className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="font-bold">MyTapCard</span>
+            <Link to="/" className="flex items-center" onClick={() => setOpen(false)}>
+              <MyTapCardLogo size="sm" />
             </Link>
             <Button
               variant="ghost"
@@ -178,11 +173,10 @@ function AuthLayout() {
               <X className="h-5 w-5" />
             </Button>
           </div>
-          <div className="hidden h-16 items-center gap-2 border-b border-border px-5 md:flex">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary">
-              <CreditCard className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="font-bold tracking-tight">MyTapCard</span>
+          <div className="hidden h-16 items-center border-b border-border px-5 md:flex">
+            <Link to="/" className="flex items-center">
+              <MyTapCardLogo size="md" />
+            </Link>
           </div>
           <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Dashboard">
             <div className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

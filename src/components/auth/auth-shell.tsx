@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { CreditCard } from "lucide-react";
 import type { ReactNode } from "react";
+import { MyTapCardLogo } from "@/components/brand/mytapcard-logo";
 
 export function AuthShell({
   title,
@@ -16,11 +16,8 @@ export function AuthShell({
   return (
     <div className="min-h-screen bg-hero">
       <div className="container mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-12">
-        <Link to="/" className="mb-8 flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary shadow-soft">
-            <CreditCard className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <span className="text-lg font-bold tracking-tight">MyTapCard</span>
+        <Link to="/" className="mb-8 flex items-center">
+          <MyTapCardLogo size="lg" />
         </Link>
         <div className="w-full rounded-3xl border border-border bg-card p-7 shadow-elegant">
           <h1 className="text-2xl font-bold">{title}</h1>

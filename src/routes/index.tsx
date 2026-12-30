@@ -3,6 +3,7 @@ import { DotLottieReact, type DotLottie } from "@lottiefiles/dotlottie-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Marquee } from "@/components/ui/marquee";
+import { MyTapCardLogo } from "@/components/brand/mytapcard-logo";
 import {
   Zap,
   QrCode,
@@ -13,11 +14,14 @@ import {
   ArrowRight,
   Sparkles,
   Check,
-  CreditCard,
   Menu,
   X,
   ChevronDown,
   HelpCircle,
+  BarChart3,
+  Contact,
+  Printer,
+  BadgeCheck,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -198,11 +202,8 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/50 bg-background/70 backdrop-blur-xl">
       <div className="container mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:h-16">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-primary shadow-soft">
-            <CreditCard className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <span className="text-lg font-bold tracking-tight">MyTapCard</span>
+        <Link to="/" className="flex items-center">
+          <MyTapCardLogo size="md" />
         </Link>
         <nav className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
           <a href="#features" className="hover:text-foreground transition-smooth">
@@ -302,7 +303,10 @@ function Hero() {
               <Check className="h-4 w-4 text-accent" /> Free forever plan
             </div>
             <div className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-accent" /> No credit card
+              <Check className="h-4 w-4 text-accent" /> 70+ social &amp; payment links
+            </div>
+            <div className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-accent" /> 1-tap vCard &amp; CR80 print studio
             </div>
           </div>
         </div>
@@ -406,52 +410,75 @@ function Features() {
   const items = [
     {
       icon: Link2,
-      title: "Unlimited links",
-      body: "Group links, reorder them, hide and show on the fly.",
+      title: "Unlimited links & 70+ channels",
+      body: "Organize social profiles, portfolios, and payment methods (bKash, Nagad, Binance, Stripe, PayPal) in one place.",
     },
     {
       icon: QrCode,
-      title: "Auto QR code",
-      body: "Every profile gets a downloadable QR you can print anywhere.",
+      title: "Instant dynamic QR code",
+      body: "Every profile gets a customizable, high-contrast QR code ready to scan or download.",
     },
     {
       icon: Smartphone,
-      title: "NFC tap cards",
-      body: "Order a premium card. One tap shares your profile instantly.",
+      title: "Contactless NFC tap cards",
+      body: "Works with any iPhone or Android NFC reader — one tap opens your live card with zero apps required.",
+    },
+    {
+      icon: Contact,
+      title: "1-Tap Save Contact (.vcf)",
+      body: "Visitors save your name, phone, email, job title, and website straight to their phone address book.",
+    },
+    {
+      icon: Printer,
+      title: "Business Card Studio",
+      body: "Design physical CR80 cards and export 300 DPI PNGs or print-ready A4 10-card PDF sheets.",
+    },
+    {
+      icon: BarChart3,
+      title: "Live tap & click analytics",
+      body: "Track 7-day activity, top-performing links, and visitor engagement from your Dashboard.",
     },
     {
       icon: Palette,
-      title: "Custom design",
-      body: "Theme your page with light, dark, or system mode.",
+      title: "Custom themes & white-label",
+      body: "Style your card with curated themes, light/dark modes, and optional Pro branding removal.",
+    },
+    {
+      icon: BadgeCheck,
+      title: "Verified badge & short URL",
+      body: "Stand out with a verified badge and claim custom short usernames under 5 characters on Pro.",
     },
     {
       icon: ShieldCheck,
-      title: "You own your data",
-      body: "Toggle public visibility and control every field.",
-    },
-    {
-      icon: Zap,
-      title: "Lightning fast",
-      body: "Mobile-first, instantly shareable, never sluggish.",
+      title: "Privacy & instant control",
+      body: "Toggle public visibility, reorder links on the fly, and update any detail in real time.",
     },
   ];
   return (
     <section id="features" className="container mx-auto max-w-6xl px-4 py-20">
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="text-3xl font-bold sm:text-4xl">Everything you need, nothing you don't.</h2>
-        <p className="mt-3 text-muted-foreground">Built for the way you actually share.</p>
+        <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground">
+          <Zap className="h-3.5 w-3.5 text-primary" />
+          Platform Features
+        </span>
+        <h2 className="mt-4 text-3xl font-bold sm:text-4xl">
+          Everything you need to <span className="text-gradient">stand out</span>.
+        </h2>
+        <p className="mt-3 text-muted-foreground">
+          Built for professionals, creators, and teams who share in person and online.
+        </p>
       </div>
       <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map(({ icon: Icon, title, body }) => (
           <div
             key={title}
-            className="group rounded-3xl border border-border bg-card p-6 shadow-soft transition-smooth hover:-translate-y-1 hover:shadow-elegant"
+            className="group rounded-3xl border border-border bg-card p-6 shadow-soft transition-smooth hover:-translate-y-1 hover:border-primary/40 hover:shadow-elegant"
           >
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground shadow-soft">
               <Icon className="h-5 w-5" />
             </div>
             <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
           </div>
         ))}
       </div>
@@ -519,7 +546,10 @@ function Pricing() {
           period="/yr (BDT / USD)"
           features={[
             "Everything in Free",
-            "Remove branding",
+            "Financial tab and short usernames",
+            "Tap reports and campaign QR codes",
+            "Lead inbox, extra cards and email signatures",
+            "Scheduled links and branding removal",
             "Priority support",
             "Early access to new themes",
           ]}
@@ -624,7 +654,8 @@ function FAQ() {
             Everything you need to know about <span className="text-gradient">MyTapCard</span>
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
-            Got questions? Here are the answers to the most common questions about our contactless smart cards and digital profiles.
+            Got questions? Here are the answers to the most common questions about our contactless
+            smart cards and digital profiles.
           </p>
         </div>
 
@@ -666,10 +697,8 @@ function Footer() {
     <footer className="border-t border-border bg-card/50">
       <div className="container mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row">
         <div className="flex flex-col items-center gap-1 sm:items-start">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-primary">
-              <CreditCard className="h-4 w-4 text-primary-foreground" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <MyTapCardLogo size="sm" showWordmark={false} />
             <span>© 2026 MyTapCard. All rights reserved.</span>
           </div>
           <p className="text-xs text-muted-foreground/80 sm:pl-9">
