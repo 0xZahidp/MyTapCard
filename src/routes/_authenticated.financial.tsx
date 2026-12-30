@@ -19,14 +19,20 @@ import {
 import { Plus, Trash2, Wallet, Crown } from "lucide-react";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { moveItem } from "@/lib/reorder";
+import { restoreMethod } from "@/lib/restore-item";
+import { showUndo } from "@/lib/undo-toast";
 
 export const Route = createFileRoute("/_authenticated/financial")({
   head: () => ({ meta: [{ title: "Financial — MyTapCard" }] }),
   component: FinancialPage,
 });
 
+/** Sent after an undo, because the page may have been left and opened again since the delete */
+const METHODS_CHANGED = "mytapcard:methods-changed";
+
 interface Method {
   id: string;
+  user_id: string;
   type: string;
   label: string;
   value: string;
@@ -97,6 +103,8 @@ function FinancialPage() {
   }
   useEffect(() => {
     reload();
+    window.addEventListener(METHODS_CHANGED, reload);
+    return () => window.removeEventListener(METHODS_CHANGED, reload);
   }, [user]);
 
   async function updateProfile(patch: any) {
@@ -113,7 +121,7 @@ function FinancialPage() {
       type: "bkash",
       label: "",
       value: "",
-      position: methods.length,
+      position: Math.max(-1, ...methods.map((m) => m.position)) + 1,
     });
     if (error) toast.error(error.message);
     else reload();
@@ -123,9 +131,20 @@ function FinancialPage() {
     const { error } = await supabase.from("financial_methods").update(patch).eq("id", id);
     if (error) toast.error(error.message);
   }
-  async function deleteMethod(id: string) {
-    await supabase.from("financial_methods").delete().eq("id", id);
-    reload();
+  /** Hides it right away, deletes it, then offers to bring it back. */
+  async function deleteMethod(method: Method, index: number) {
+    setMethods((ms) => ms.filter((m) => m.id !== method.id));
+    const { error } = await supabase.from("financial_methods").delete().eq("id", method.id);
+    if (error) {
+      toast.error(`Couldn't delete it: ${error.message}`);
+      await reload();
+      return;
+    }
+    showUndo("Payment method", async () => {
+      const result = await restoreMethod(method, index);
+      if (!result.error) window.dispatchEvent(new Event(METHODS_CHANGED));
+      return result;
+    });
   }
 
   if (loading || proLoading) return <div className="text-muted-foreground">Loading…</div>;
@@ -232,7 +251,12 @@ function FinancialPage() {
                     onCheckedChange={(v) => updateMethod(m.id, { hidden: !v })}
                   />
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => deleteMethod(m.id)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Delete this payment method"
+                  onClick={() => deleteMethod(m, i)}
+                >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
