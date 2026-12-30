@@ -26,7 +26,8 @@ import { TiltCard } from "@/components/cards/tilt-card";
 import { SaveContactActions } from "@/components/cards/save-contact-button";
 import type { VCardContact } from "@/lib/vcard";
 import { CONTACT_SAVE, PROFILE_VIEW } from "@/lib/analytics";
-import { bannerAccent, initials, softAccent, solidAccent } from "@/lib/card-accent";
+import { accentColors, bannerAccent, initials, softAccent, solidAccent } from "@/lib/card-accent";
+import { useDesignPreview } from "@/lib/design-preview";
 import { DEFAULT_CARD_FONT, fontCss, fontLinks } from "@/lib/fonts";
 import { isLinkLive } from "@/lib/link-schedule";
 import { isMissingColumn } from "@/lib/missing-column";
@@ -496,25 +497,6 @@ const FINANCIAL_ICON_FILES: Record<string, string> = {
   stripe: "stripe.svg",
 };
 
-const ACCENTS: Record<string, { from: string; to: string }> = {
-  deep: { from: "#1B3C53", to: "#456882" },
-  sand: { from: "#D2C1B6", to: "#E9DCD2" },
-  ocean: { from: "#0EA5E9", to: "#22D3EE" },
-  sunset: { from: "#F97316", to: "#EC4899" },
-  forest: { from: "#065F46", to: "#10B981" },
-  violet: { from: "#6D28D9", to: "#A855F7" },
-  gold: { from: "#8B5E00", to: "#FFD700" },
-  rose: { from: "#BE123C", to: "#FB7185" },
-  mint: { from: "#047857", to: "#A7F3D0" },
-  indigo: { from: "#3730A3", to: "#818CF8" },
-  graphite: { from: "#111827", to: "#6B7280" },
-  coral: { from: "#E11D48", to: "#F59E0B" },
-  platinum: { from: "#334155", to: "#E2E8F0" },
-  emerald: { from: "#064E3B", to: "#34D399" },
-  ruby: { from: "#7F1D1D", to: "#F43F5E" },
-  neon: { from: "#0F172A", to: "#22D3EE" },
-};
-
 const BTN_RADIUS: Record<string, string> = {
   rounded: "rounded-2xl",
   pill: "rounded-full",
@@ -570,7 +552,8 @@ function logEvent(userId: string, type: string, platform: string | null, linkId?
 }
 
 function PublicProfile() {
-  const { profile, groups, links, cards, financial } = Route.useLoaderData();
+  const { profile: savedProfile, groups, links, cards, financial } = Route.useLoaderData();
+  const profile = useDesignPreview(savedProfile);
   const themeClass = profile.theme === "dark" ? "dark" : "";
   const ungroupedLinks = links.filter((l: any) => !l.group_id);
   const visibility: "both" | "links" | "financial" = (profile as any).share_visibility ?? "both";
@@ -591,17 +574,14 @@ function PublicProfile() {
     logEvent(profile.id, link.type, link.platform ?? null, link.id);
   }
 
-  const accentKey = (profile as any).accent_color ?? "deep";
   const proUntil = (profile as any).pro_until ? new Date((profile as any).pro_until).getTime() : 0;
   const isPro = !!(profile as any).is_pro || proUntil > Date.now();
   const showVerifiedBadge = isPro && (profile as any).verified_badge_enabled !== false;
-  const accent =
-    accentKey === "custom"
-      ? {
-          from: (profile as any).custom_accent_from || "#1B3C53",
-          to: (profile as any).custom_accent_to || (profile as any).custom_accent_from || "#456882",
-        }
-      : (ACCENTS[accentKey] ?? ACCENTS.deep);
+  const accent = accentColors(
+    profile.accent_color,
+    profile.custom_accent_from,
+    profile.custom_accent_to,
+  );
   const btnRadius = BTN_RADIUS[(profile as any).button_style ?? "rounded"] ?? BTN_RADIUS.rounded;
   const bgClass = BG_CLASS[(profile as any).background_style ?? "hero"] ?? BG_CLASS.hero;
   const accentStyle = solidAccent(accent.from, accent.to);
@@ -669,6 +649,9 @@ function PublicProfile() {
 
   return (
     <div className={themeClass} style={{ fontFamily, fontSynthesisWeight: "none" }}>
+      {/* A font being tried out on the Design page; saved fonts are in the page head */}
+      {profile.font_family !== savedProfile.font_family &&
+        fontLinks([profile.font_family]).map((link) => <link key={link.href} {...link} />)}
       <div className={`min-h-screen ${bgClass} text-foreground`}>
         <div className="mx-auto max-w-md px-3 pb-10 pt-4 sm:px-4 sm:pt-8">
           {/* Profile card */}

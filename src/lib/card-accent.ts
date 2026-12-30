@@ -1,5 +1,36 @@
 import type { CSSProperties } from "react";
 
+export const CARD_ACCENTS: Record<string, { name: string; from: string; to: string }> = {
+  deep: { name: "Deep Sea", from: "#1B3C53", to: "#456882" },
+  sand: { name: "Sand", from: "#D2C1B6", to: "#E9DCD2" },
+  ocean: { name: "Ocean", from: "#0EA5E9", to: "#22D3EE" },
+  sunset: { name: "Sunset", from: "#F97316", to: "#EC4899" },
+  forest: { name: "Forest", from: "#065F46", to: "#10B981" },
+  violet: { name: "Violet", from: "#6D28D9", to: "#A855F7" },
+  gold: { name: "Golden", from: "#8B5E00", to: "#FFD700" },
+  rose: { name: "Rose", from: "#BE123C", to: "#FB7185" },
+  mint: { name: "Mint", from: "#047857", to: "#A7F3D0" },
+  indigo: { name: "Indigo", from: "#3730A3", to: "#818CF8" },
+  graphite: { name: "Graphite", from: "#111827", to: "#6B7280" },
+  coral: { name: "Coral", from: "#E11D48", to: "#F59E0B" },
+  platinum: { name: "Platinum", from: "#334155", to: "#E2E8F0" },
+  emerald: { name: "Emerald", from: "#064E3B", to: "#34D399" },
+  ruby: { name: "Ruby", from: "#7F1D1D", to: "#F43F5E" },
+  neon: { name: "Neon", from: "#0F172A", to: "#22D3EE" },
+};
+
+/** The two colors of a saved accent, with fallbacks for anything missing. */
+export function accentColors(
+  id: string | null | undefined,
+  customFrom?: string | null,
+  customTo?: string | null,
+): { from: string; to: string } {
+  if (id === "custom") {
+    return { from: customFrom || "#1B3C53", to: customTo || customFrom || "#456882" };
+  }
+  return CARD_ACCENTS[id ?? ""] ?? CARD_ACCENTS.deep;
+}
+
 function channels(hex: string): number[] | null {
   const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!match) return null;
