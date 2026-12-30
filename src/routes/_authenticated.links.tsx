@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,16 +25,17 @@ import {
   FolderPlus,
   Smile,
   Type,
-  BarChart3,
+  CalendarClock,
   Crown,
   Sticker,
   X,
-  Eye,
 } from "lucide-react";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { moveItem } from "@/lib/reorder";
 import { moveMixed, type MixedItem } from "@/lib/reorder-mixed";
 import { CardEditor, type CardRow } from "@/components/cards/card-editor";
+import { LinkAnalytics } from "@/components/analytics/link-analytics";
+import { fromLocalInput, getScheduleStatus, toLocalInput } from "@/lib/link-schedule";
 import EmojiPicker, { EmojiStyle, Theme as EmojiTheme } from "emoji-picker-react";
 
 export const Route = createFileRoute("/_authenticated/links")({
@@ -169,6 +171,8 @@ interface LinkRow {
   position: number;
   hidden: boolean;
   emoji: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
 }
 
 function LinksPage() {
@@ -178,13 +182,10 @@ function LinksPage() {
   const [links, setLinks] = useState<LinkRow[]>([]);
   const [cards, setCards] = useState<CardRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [clicks, setClicks] = useState<
-    Array<{ link_id: string | null; link_type: string; clicked_at: string }>
-  >([]);
 
   async function reload() {
     if (!user) return;
-    const [g, l, c, ck] = await Promise.all([
+    const [g, l, c] = await Promise.all([
       supabase.from("link_groups").select("*").eq("user_id", user.id).order("position"),
       supabase.from("links").select("*").eq("user_id", user.id).order("position"),
       supabase
@@ -192,23 +193,10 @@ function LinksPage() {
         .select("*")
         .eq("user_id", user.id)
         .order("position"),
-      supabase
-        .from("link_clicks")
-        .select("link_id, link_type, clicked_at" as any)
-        .eq("user_id", user.id)
-        .order("clicked_at", { ascending: false })
-        .limit(1000),
     ]);
     setGroups((g.data ?? []) as Group[]);
     setLinks((l.data ?? []) as LinkRow[]);
     setCards((c.data ?? []) as any as CardRow[]);
-    setClicks(
-      (ck.data ?? []) as any as Array<{
-        link_id: string | null;
-        link_type: string;
-        clicked_at: string;
-      }>,
-    );
     setLoading(false);
   }
   useEffect(() => {
@@ -315,12 +303,12 @@ function LinksPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Your links</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">Your links</h1>
           <p className="mt-1 text-muted-foreground">
             Add links, group them, or insert text/quote cards anywhere.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto [&>button]:px-3">
           <Button variant="outline" onClick={addGroup}>
             <FolderPlus className="h-4 w-4" /> New group
           </Button>
@@ -332,8 +320,6 @@ function LinksPage() {
           </Button>
         </div>
       </header>
-
-      <ProAnalytics isPro={isPro} clicks={clicks} />
 
       {groups.length === 0 && ungrouped.length === 0 && (
         <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 p-10 text-center">
@@ -363,6 +349,7 @@ function LinksPage() {
               <LinkEditor
                 key={it.link.id}
                 link={it.link}
+                isPro={isPro}
                 onChange={updateLink}
                 onDelete={deleteLink}
                 index={i}
@@ -423,6 +410,7 @@ function LinksPage() {
                   <LinkEditor
                     key={it.link.id}
                     link={it.link}
+                    isPro={isPro}
                     onChange={updateLink}
                     onDelete={deleteLink}
                     index={li}
@@ -454,6 +442,8 @@ function LinksPage() {
           </section>
         );
       })}
+
+      {user && <LinkAnalytics isPro={isPro} userId={user.id} links={links} />}
     </div>
   );
 }
@@ -595,6 +585,7 @@ function GroupStyleControls({
 
 function LinkEditor({
   link,
+  isPro,
   onChange,
   onDelete,
   index,
@@ -602,6 +593,7 @@ function LinkEditor({
   onMove,
 }: {
   link: LinkRow;
+  isPro: boolean;
   onChange: (id: string, p: Partial<LinkRow>) => void;
   onDelete: (id: string) => void;
   index?: number;
@@ -615,7 +607,7 @@ function LinkEditor({
 
   return (
     <div className="rounded-2xl border border-border bg-background/50 p-3">
-      <div className="flex items-start gap-2">
+      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:items-start">
         {typeof index === "number" && typeof total === "number" && onMove && (
           <ReorderButtons index={index} total={total} vertical onMove={onMove} />
         )}
@@ -666,7 +658,7 @@ function LinkEditor({
             </Button>
           )}
         </div>
-        <div className="flex-1 grid gap-2 sm:grid-cols-[140px_1fr]">
+        <div className="order-last grid w-full gap-2 sm:order-none sm:w-auto sm:flex-1 sm:grid-cols-[140px_1fr]">
           <Select
             value={link.type}
             onValueChange={(v) =>
@@ -694,8 +686,18 @@ function LinkEditor({
             onChange={(e) => onChange(link.id, { label: e.target.value })}
           />
         </div>
-        <Switch checked={!link.hidden} onCheckedChange={(v) => onChange(link.id, { hidden: !v })} />
-        <Button variant="ghost" size="icon" onClick={() => onDelete(link.id)}>
+        <Switch
+          className="ml-auto sm:ml-0 sm:mt-3"
+          checked={!link.hidden}
+          onCheckedChange={(v) => onChange(link.id, { hidden: !v })}
+          aria-label="Show this link"
+        />
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onDelete(link.id)}
+          aria-label="Delete link"
+        >
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
@@ -755,6 +757,93 @@ function LinkEditor({
           />
         )}
       </div>
+      <ScheduleEditor link={link} isPro={isPro} onChange={onChange} />
+    </div>
+  );
+}
+
+const SCHEDULE_TEXT = {
+  always: "",
+  live: "Showing now",
+  upcoming: "Not started yet",
+  ended: "Ended, hidden from your card",
+  invalid: "The end must be after the start, so this link is hidden",
+} as const;
+
+function ScheduleEditor({
+  link,
+  isPro,
+  onChange,
+}: {
+  link: LinkRow;
+  isPro: boolean;
+  onChange: (id: string, p: Partial<LinkRow>) => void;
+}) {
+  const status = getScheduleStatus(link);
+  const [open, setOpen] = useState(false);
+
+  // A schedule set while on Pro can still be seen and removed afterwards
+  if (!isPro && status === "always") {
+    return (
+      <Link
+        to="/subscription"
+        className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        <CalendarClock className="h-4 w-4" /> Schedule
+        <Crown className="h-3.5 w-3.5 text-yellow-500" aria-label="Pro feature" />
+      </Link>
+    );
+  }
+
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex min-h-9 items-center gap-1.5 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        <CalendarClock className="h-4 w-4 shrink-0" /> Schedule
+        {status !== "always" && (
+          <span className={status === "invalid" ? "text-destructive" : "text-primary"}>
+            · {SCHEDULE_TEXT[status]}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="mt-1 rounded-xl bg-secondary/40 p-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["starts_at", "Show from"],
+                ["ends_at", "Hide after"],
+              ] as const
+            ).map(([field, label]) => (
+              <label key={field} className="min-w-0 space-y-1 text-xs font-medium">
+                <span>{label}</span>
+                <Input
+                  type="datetime-local"
+                  disabled={!isPro}
+                  value={toLocalInput(link[field])}
+                  onChange={(e) => onChange(link.id, { [field]: fromLocalInput(e.target.value) })}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">Uses your local time.</p>
+            {status !== "always" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onChange(link.id, { starts_at: null, ends_at: null })}
+              >
+                Remove schedule
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -843,139 +932,4 @@ function formatInternationalPhone(value: string, dialCode: string) {
   if (trimmed.startsWith("+")) return `+${trimmed.slice(1).replace(/\D/g, "")}`;
   const digits = trimmed.replace(/\D/g, "").replace(/^0+/, "");
   return digits ? `${dialCode}${digits}` : "";
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  url: "Website",
-  email: "Email",
-  phone: "Phone",
-  sms: "SMS",
-  social: "Social",
-};
-
-function ProAnalytics({
-  isPro,
-  clicks,
-}: {
-  isPro: boolean;
-  clicks: Array<{ link_id: string | null; link_type: string; clicked_at: string }>;
-}) {
-  if (!isPro) {
-    return (
-      <section className="flex flex-wrap items-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card/60 p-5">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
-          <BarChart3 className="h-5 w-5" />
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            Views and tap analytics
-            <span className="rounded-full bg-gradient-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
-              PRO
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            See profile views, taps by link type, and recent activity. Upgrade to unlock analytics.
-          </p>
-        </div>
-      </section>
-    );
-  }
-
-  const views = clicks.filter((c) => c.link_type === "profile_view");
-  const taps = clicks.filter((c) => c.link_type !== "profile_view");
-  const total = taps.length;
-  const totalViews = views.length;
-  const byType = taps.reduce<Record<string, number>>((acc, c) => {
-    acc[c.link_type] = (acc[c.link_type] ?? 0) + 1;
-    return acc;
-  }, {});
-  const lastByType = taps.reduce<Record<string, string>>((acc, c) => {
-    if (!acc[c.link_type]) acc[c.link_type] = c.clicked_at;
-    return acc;
-  }, {});
-  const lastVisited = taps[0]?.clicked_at;
-  const lastViewed = views[0]?.clicked_at;
-  const sorted = Object.entries(byType).sort((a, b) => b[1] - a[1]);
-  const max = sorted[0]?.[1] ?? 1;
-
-  return (
-    <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
-            <BarChart3 className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              Link analytics <Crown className="h-4 w-4 text-yellow-500" />
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {totalViews === 0 && total === 0
-                ? "No activity recorded yet - share your card to get started."
-                : `${totalViews} view${totalViews === 1 ? "" : "s"} · ${total} tap${total === 1 ? "" : "s"}`}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl bg-secondary/40 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <Eye className="h-4 w-4" /> Views
-          </div>
-          <div className="mt-1 text-2xl font-bold tabular-nums">{totalViews}</div>
-          <div className="text-xs text-muted-foreground">
-            Last {lastViewed ? timeAgo(lastViewed) : "-"}
-          </div>
-        </div>
-        <div className="rounded-2xl bg-secondary/40 p-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-            <BarChart3 className="h-4 w-4" /> Taps
-          </div>
-          <div className="mt-1 text-2xl font-bold tabular-nums">{total}</div>
-          <div className="text-xs text-muted-foreground">
-            Last {lastVisited ? timeAgo(lastVisited) : "-"}
-          </div>
-        </div>
-      </div>
-
-      {total === 0 ? (
-        <div className="rounded-2xl bg-secondary/40 p-6 text-center text-sm text-muted-foreground">
-          As soon as visitors tap your links, you'll see opens by type and the most recent visit
-          here.
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {sorted.map(([type, count]) => (
-            <div key={type} className="space-y-1.5">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">{TYPE_LABELS[type] ?? type}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  {count} · last {lastByType[type] ? timeAgo(lastByType[type]) : "—"}
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                <div
-                  className="h-full bg-gradient-primary transition-all"
-                  style={{ width: `${(count / max) * 100}%` }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const s = Math.round(diff / 1000);
-  if (s < 60) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
-  return `${d}d ago`;
 }

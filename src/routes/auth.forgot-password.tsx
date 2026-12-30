@@ -1,13 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
+import { MailCheck } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { AuthShell } from "@/components/auth/auth-shell";
-import { useGlobalLoading } from "@/components/ui/loading-overlay";
+import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
+import { AuthField, friendlyAuthError, SubmitButton } from "@/components/auth/auth-fields";
 
 export const Route = createFileRoute("/auth/forgot-password")({
   head: () => ({ meta: [{ title: "Reset password — MyTapCard" }] }),
@@ -16,64 +13,61 @@ export const Route = createFileRoute("/auth/forgot-password")({
 
 function ForgotPage() {
   const [email, setEmail] = useState("");
+  const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
-  useGlobalLoading(loading, "auth-forgot-password");
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const parsed = z.string().trim().email().safeParse(email);
     if (!parsed.success) {
-      toast.error("Enter a valid email");
+      setError("Enter a valid email");
       return;
     }
+    setError(undefined);
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error: sendError } = await supabase.auth.resetPasswordForEmail(parsed.data, {
       redirectTo: `${window.location.origin}/auth/reset-password`,
     });
     setLoading(false);
-    if (error) {
-      toast.error(error.message);
+    if (sendError) {
+      setError(friendlyAuthError(sendError.message));
       return;
     }
-    setSent(true);
-    toast.success("Reset link sent — check your inbox.");
+    setSentTo(parsed.data);
   }
 
   return (
     <AuthShell
-      title="Reset your password"
-      subtitle="We'll email you a secure reset link."
-      footer={
-        <>
-          <Link
-            to="/auth/login"
-            className="font-semibold text-foreground underline-offset-4 hover:underline"
-          >
-            Back to login
-          </Link>
-        </>
-      }
+      title={sentTo ? "Check your email" : "Forgot your password?"}
+      subtitle={sentTo ? undefined : "We'll email you a link to set a new one."}
+      footer={<AuthLink to="/auth/login">Back to sign in</AuthLink>}
     >
-      {sent ? (
-        <p className="rounded-xl bg-secondary p-4 text-sm">
-          A reset link is on its way to <strong>{email}</strong>. It may take a minute.
-        </p>
+      {sentTo ? (
+        <div className="rounded-2xl bg-secondary/60 p-5">
+          <MailCheck className="h-8 w-8 text-primary" />
+          <p className="mt-3">
+            If <strong className="break-all">{sentTo}</strong> has an account, a reset link is on
+            its way.
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Can't find it? Look in your spam folder.
+          </p>
+        </div>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
-          <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-            {loading ? "Sending…" : "Send reset link"}
-          </Button>
+        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          <AuthField
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={error}
+          />
+          <SubmitButton loading={loading}>Send reset link</SubmitButton>
         </form>
       )}
     </AuthShell>

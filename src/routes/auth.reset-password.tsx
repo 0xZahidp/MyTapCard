@@ -1,12 +1,11 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { AuthShell } from "@/components/auth/auth-shell";
-import { PasswordField } from "@/components/ui/password-field";
-import { useGlobalLoading } from "@/components/ui/loading-overlay";
+import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
+import { AuthField, friendlyAuthError, SubmitButton } from "@/components/auth/auth-fields";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/auth/reset-password")({
   head: () => ({ meta: [{ title: "Set new password — MyTapCard" }] }),
@@ -15,56 +14,72 @@ export const Route = createFileRoute("/auth/reset-password")({
 
 function ResetPage() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
   const [loading, setLoading] = useState(false);
-  useGlobalLoading(loading, "auth-reset-password");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+      setErrors({ password: "Use at least 6 characters" });
       return;
     }
     if (password !== confirm) {
-      toast.error("Passwords do not match");
+      setErrors({ confirm: "The passwords don't match" });
       return;
     }
+    setErrors({});
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      setErrors({ password: friendlyAuthError(error.message) });
       return;
     }
     toast.success("Password updated.");
-    navigate({ to: "/profile" });
+    navigate({ to: "/dashboard" });
+  }
+
+  // The email link signs the person in; without that there is no account to update
+  if (!authLoading && !user) {
+    return (
+      <AuthShell
+        title="This link has expired"
+        subtitle="Reset links work once and only for a short time."
+        footer={<AuthLink to="/auth/login">Back to sign in</AuthLink>}
+      >
+        <Button asChild variant="hero" size="lg" className="w-full">
+          <Link to="/auth/forgot-password">Get a new link</Link>
+        </Button>
+      </AuthShell>
+    );
   }
 
   return (
-    <AuthShell title="Choose a new password" subtitle="Make it strong and memorable.">
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="password">New password</Label>
-          <PasswordField
-            id="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="confirm">Confirm password</Label>
-          <PasswordField
-            id="confirm"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            autoComplete="new-password"
-          />
-        </div>
-        <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading}>
-          {loading ? "Saving…" : "Update password"}
-        </Button>
+    <AuthShell title="Set a new password" subtitle="You'll use it the next time you sign in.">
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <AuthField
+          id="password"
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 6 characters"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
+        <AuthField
+          id="confirm"
+          label="Type it again"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={errors.confirm}
+        />
+        <SubmitButton loading={loading || authLoading}>Save password</SubmitButton>
       </form>
     </AuthShell>
   );

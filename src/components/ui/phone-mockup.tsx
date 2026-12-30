@@ -8,9 +8,11 @@ interface PhoneMockupProps {
 
 export function PhoneMockup({ children, src, className = "" }: PhoneMockupProps) {
   return (
-    <div className={`relative mx-auto flex items-center justify-center p-4 ${className}`}>
+    <div
+      className={`relative mx-auto flex w-full items-center justify-center p-2 sm:p-4 ${className}`}
+    >
       {/* Outer Phone Frame */}
-      <div className="relative w-[340px] sm:w-[380px] h-[680px] sm:h-[760px] rounded-[52px] bg-neutral-900 p-3.5 shadow-2xl ring-1 ring-white/20 shadow-neutral-950/50">
+      <div className="relative w-full max-w-[340px] sm:max-w-[380px] h-[680px] sm:h-[760px] rounded-[52px] bg-neutral-900 p-3.5 shadow-2xl ring-1 ring-white/20 shadow-neutral-950/50">
         {/* Subtle Outer Frame Buttons */}
         {/* Volume Up */}
         <div className="absolute -left-[3px] top-[125px] h-10 w-[3px] rounded-l-sm bg-neutral-700" />

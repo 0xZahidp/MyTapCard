@@ -1,9 +1,12 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
  * Geometric M + Card + NFC brand mark matching the MyTapCard brand sheet.
  */
 export function MyTapCardMark({ className }: { className?: string }) {
+  // Unique per logo: a hidden copy with the same ids would leave this one blank
+  const id = useId();
   return (
     <svg
       viewBox="0 0 64 64"
@@ -13,19 +16,47 @@ export function MyTapCardMark({ className }: { className?: string }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="mtc-leg-l" x1="12" y1="48" x2="26" y2="18" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`${id}-leg-l`}
+          x1="12"
+          y1="48"
+          x2="26"
+          y2="18"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#C8C3D8" />
           <stop offset="100%" stopColor="#FAF9FF" />
         </linearGradient>
-        <linearGradient id="mtc-mid" x1="20" y1="18" x2="38" y2="40" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`${id}-mid`}
+          x1="20"
+          y1="18"
+          x2="38"
+          y2="40"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="100%" stopColor="#D6D1E6" />
         </linearGradient>
-        <linearGradient id="mtc-leg-r" x1="43" y1="18" x2="43" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`${id}-leg-r`}
+          x1="43"
+          y1="18"
+          x2="43"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#FAF9FF" />
           <stop offset="100%" stopColor="#C8C3D8" />
         </linearGradient>
-        <linearGradient id="mtc-nfc" x1="46" y1="7" x2="58" y2="20" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={`${id}-nfc`}
+          x1="46"
+          y1="7"
+          x2="58"
+          y2="20"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#A855F7" />
           <stop offset="100%" stopColor="#6D28D9" />
         </linearGradient>
@@ -33,13 +64,13 @@ export function MyTapCardMark({ className }: { className?: string }) {
 
       <path
         d="M15.5 45.5L22.5 22.5"
-        stroke="url(#mtc-leg-l)"
+        stroke={`url(#${id}-leg-l)`}
         strokeWidth="11.5"
         strokeLinecap="round"
       />
       <path
         d="M43.5 22.5V45.5"
-        stroke="url(#mtc-leg-r)"
+        stroke={`url(#${id}-leg-r)`}
         strokeWidth="11.5"
         strokeLinecap="round"
       />
@@ -53,20 +84,20 @@ export function MyTapCardMark({ className }: { className?: string }) {
       />
       <path
         d="M22.5 22.5L33 35L43.5 22.5"
-        stroke="url(#mtc-mid)"
+        stroke={`url(#${id}-mid)`}
         strokeWidth="10.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M47.5 14.2C50.2 14.2 52.3 16.3 52.3 19"
-        stroke="url(#mtc-nfc)"
+        stroke={`url(#${id}-nfc)`}
         strokeWidth="3.2"
         strokeLinecap="round"
       />
       <path
         d="M47.5 8.8C53.2 8.8 57.8 13.4 57.8 19"
-        stroke="url(#mtc-nfc)"
+        stroke={`url(#${id}-nfc)`}
         strokeWidth="3.2"
         strokeLinecap="round"
       />
@@ -103,9 +134,7 @@ export function MyTapCardLogo({
         <MyTapCardMark className={markClass} />
       </span>
       {showWordmark && (
-        <span className={cn("font-display font-bold tracking-tight", textClass)}>
-          MyTapCard
-        </span>
+        <span className={cn("font-display font-bold tracking-tight", textClass)}>MyTapCard</span>
       )}
     </span>
   );

@@ -1,5 +1,7 @@
 export interface VCardContact {
   name: string;
+  jobTitle?: string | null;
+  company?: string | null;
   username?: string;
   bio?: string | null;
   avatarUrl?: string | null;
@@ -24,6 +26,9 @@ export function generateVCard(contact: VCardContact): string {
     `FN:${escapeVCard(name)}`,
     `N:${escapeVCard(lastName)};${escapeVCard(firstName)};;;`,
   ];
+
+  if (contact.jobTitle?.trim()) lines.push(`TITLE:${escapeVCard(contact.jobTitle.trim())}`);
+  if (contact.company?.trim()) lines.push(`ORG:${escapeVCard(contact.company.trim())}`);
 
   if (contact.phone) {
     const cleanPhone = contact.phone.replace(/[^\d+]/g, "");

@@ -65,6 +65,8 @@ interface Profile {
   id: string;
   username: string | null;
   display_name: string | null;
+  job_title: string | null;
+  company: string | null;
   bio: string | null;
   avatar_url: string | null;
   public_enabled: boolean;
@@ -160,6 +162,8 @@ function ProfilePage() {
       .update({
         username: profile.username,
         display_name: profile.display_name,
+        job_title: profile.job_title?.trim() || null,
+        company: profile.company?.trim() || null,
         bio: profile.bio,
         avatar_url: profile.avatar_url,
         public_enabled: profile.public_enabled,
@@ -335,7 +339,7 @@ function ProfilePage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold">Your profile</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">Your profile</h1>
         <p className="mt-1 text-muted-foreground">
           This is what people see when they tap or scan your card.
         </p>
@@ -367,7 +371,7 @@ function ProfilePage() {
         </div>
       )}
 
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+      <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
           <div className="relative">
             <Avatar className="h-28 w-28 ring-4 ring-secondary">
@@ -497,6 +501,26 @@ function ProfilePage() {
               onChange={(e) => setProfile({ ...profile, display_name: e.target.value })}
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="job-title">Job title</Label>
+            <Input
+              id="job-title"
+              maxLength={80}
+              placeholder="Product Designer"
+              value={profile.job_title ?? ""}
+              onChange={(e) => setProfile({ ...profile, job_title: e.target.value })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="company">Company</Label>
+            <Input
+              id="company"
+              maxLength={80}
+              placeholder="Company name"
+              value={profile.company ?? ""}
+              onChange={(e) => setProfile({ ...profile, company: e.target.value })}
+            />
+          </div>
         </div>
 
         {/* Primary Phone Number Section */}
@@ -603,7 +627,7 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+      <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
         <h2 className="text-lg font-semibold">Settings</h2>
         <div className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
@@ -638,7 +662,7 @@ function ProfilePage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+      <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold">Hero call-to-action button</h2>
@@ -675,12 +699,12 @@ function ProfilePage() {
         )}
       </section>
 
-      <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur items-center justify-between md:bottom-4">
         <div className="min-w-0" aria-live="polite">
           <div className="text-sm font-semibold">
-            {hasUnsavedChanges ? "You have unsaved changes" : "All profile changes are saved"}
+            {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
           </div>
-          <div className="text-xs text-muted-foreground">
+          <div className="hidden text-xs text-muted-foreground sm:block">
             {hasUnsavedChanges
               ? "Save before leaving this page so your public card stays up to date."
               : "Your public profile is up to date."}
@@ -688,10 +712,9 @@ function ProfilePage() {
         </div>
         <Button
           variant={hasUnsavedChanges ? "hero" : "outline"}
-          size="lg"
           onClick={save}
           disabled={saving || !hasUnsavedChanges}
-          className="w-full shrink-0 sm:w-auto"
+          className="shrink-0"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {saving ? "Saving…" : "Save profile"}

@@ -560,7 +560,7 @@ function AdminPageInner() {
       <header className="flex items-center gap-2">
         <ShieldCheck className="h-6 w-6 text-primary" />
         <div>
-          <h1 className="text-3xl font-bold">Admin</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">Admin</h1>
           <p className="text-sm text-muted-foreground">Manage Pro requests and user accounts.</p>
         </div>
       </header>

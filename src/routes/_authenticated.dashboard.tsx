@@ -17,41 +17,39 @@ import {
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarClock,
-  Copy,
-  Crown,
-  ExternalLink,
-  Link2,
-  QrCode,
-  User,
-  Wallet,
-  Eye,
-  Palette,
-  Settings as SettingsIcon,
-  TrendingUp,
-  MousePointerClick,
-  Sparkles,
   CheckCircle2,
   Circle,
+  Copy,
+  Crown,
   Download,
+  ExternalLink,
+  Eye,
+  Link2,
+  MousePointerClick,
+  QrCode,
   Share2,
-  ArrowRight,
+  Sparkles,
+  UserPlus,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  daysAgo,
+  fetchEvents,
+  fetchTotals,
+  groupByDay,
+  isTap,
+  type CardEvent,
+  type CardTotals,
+} from "@/lib/analytics";
+import { withSource } from "@/lib/visit-source";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — MyTapCard" }] }),
   component: DashboardPage,
 });
-
-interface LinkClick {
-  id: string;
-  link_id: string | null;
-  platform: string | null;
-  link_type: string;
-  clicked_at: string;
-}
 
 // Lightweight, 60fps Native Number Counter (Zero bundle weight)
 function AnimatedNumber({ value }: { value: number }) {
@@ -80,7 +78,7 @@ function AnimatedNumber({ value }: { value: number }) {
     return () => window.cancelAnimationFrame(animId);
   }, [value]);
 
-  return <span>{displayValue}</span>;
+  return <span>{displayValue.toLocaleString()}</span>;
 }
 
 const containerVariants: Variants = {
@@ -110,7 +108,8 @@ function DashboardPage() {
   const { isPro, isTrial, proUntil } = useProStatus();
   const [profile, setProfile] = useState<any>(null);
   const [counts, setCounts] = useState({ links: 0, financial: 0 });
-  const [clicks, setClicks] = useState<LinkClick[]>([]);
+  const [totals, setTotals] = useState<CardTotals>({ views: 0, taps: 0, saves: 0 });
+  const [events, setEvents] = useState<CardEvent[]>([]);
   const [linksList, setLinksList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
@@ -125,33 +124,21 @@ function DashboardPage() {
     if (!user) return;
     (async () => {
       try {
-        const [{ data: p }, { count: lc }, { count: fc }, { data: clkData }, { data: lData }] =
-          await Promise.all([
-            supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-            supabase
-              .from("links")
-              .select("id", { count: "exact", head: true })
-              .eq("user_id", user.id),
-            supabase
-              .from("financial_methods")
-              .select("id", { count: "exact", head: true })
-              .eq("user_id", user.id),
-            supabase
-              .from("link_clicks")
-              .select("id, link_id, platform, link_type, clicked_at")
-              .eq("user_id", user.id)
-              .order("clicked_at", { ascending: false })
-              .limit(500),
-            supabase
-              .from("links")
-              .select("id, label, type, platform, value")
-              .eq("user_id", user.id)
-              .limit(50),
-          ]);
+        const [{ data: p }, { count: lc }, { count: fc }, { data: lData }] = await Promise.all([
+          supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+          supabase
+            .from("links")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", user.id),
+          supabase
+            .from("financial_methods")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", user.id),
+          supabase.from("links").select("id, label, type, platform, value").eq("user_id", user.id),
+        ]);
 
         setProfile(p);
         setCounts({ links: lc ?? 0, financial: fc ?? 0 });
-        setClicks((clkData as LinkClick[]) ?? []);
         setLinksList(lData ?? []);
       } catch (err) {
         console.error("Error loading dashboard data:", err);
@@ -159,6 +146,17 @@ function DashboardPage() {
         setLoading(false);
       }
     })();
+
+    // Loaded separately so the page doesn't wait for analytics
+    Promise.all([fetchTotals(user.id), fetchEvents(user.id, daysAgo(29))])
+      .then(([nextTotals, nextEvents]) => {
+        setTotals(nextTotals);
+        setEvents(nextEvents);
+      })
+      .catch((err) => {
+        console.error("Error loading analytics:", err);
+        toast.error("Your analytics couldn't be loaded.");
+      });
   }, [user]);
 
   const publicUrl = profile?.username ? `${window.location.origin}/${profile.username}` : null;
@@ -166,7 +164,7 @@ function DashboardPage() {
   // Generate QR code for quick modal
   useEffect(() => {
     if (publicUrl) {
-      QRCode.toDataURL(publicUrl, {
+      QRCode.toDataURL(withSource(publicUrl, "qr"), {
         width: 400,
         margin: 2,
         color: { dark: "#1B3C53", light: "#FFFFFF" },
@@ -174,56 +172,26 @@ function DashboardPage() {
     }
   }, [publicUrl]);
 
-  // Analytics Computations
-  const totalClicks = clicks.length;
+  const week = useMemo(() => groupByDay(events, 7), [events]);
+  const weekViews = week.reduce((sum, day) => sum + day.views, 0);
+  const weekTaps = week.reduce((sum, day) => sum + day.taps, 0);
+  const weekMax = Math.max(1, ...week.map((day) => Math.max(day.views, day.taps)));
 
-  const now = Date.now();
-  const sevenDaysAgo = now - 7 * 86400000;
-  const clicksLast7Days = useMemo(
-    () => clicks.filter((c) => new Date(c.clicked_at).getTime() >= sevenDaysAgo),
-    [clicks, sevenDaysAgo],
-  );
-
-  // 7-day daily activity breakdown
-  const dailyActivity = useMemo(() => {
-    const days: { label: string; dateStr: string; count: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now - i * 86400000);
-      const dateStr = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString(undefined, { weekday: "short" });
-      const count = clicks.filter((c) => c.clicked_at.slice(0, 10) === dateStr).length;
-      days.push({ label, dateStr, count });
-    }
-    return days;
-  }, [clicks, now]);
-
-  const maxDailyCount = useMemo(
-    () => Math.max(...dailyActivity.map((d) => d.count), 1),
-    [dailyActivity],
-  );
-
-  // Top Performing Links Leaderboard
   const topLinks = useMemo(() => {
-    if (clicks.length === 0) return [];
-    const countMap: Record<string, { count: number; platform?: string; label?: string }> = {};
-
-    clicks.forEach((c) => {
-      const key = c.link_id || c.platform || c.link_type;
-      if (!countMap[key]) {
-        const found = linksList.find((l) => l.id === c.link_id);
-        countMap[key] = {
-          count: 0,
-          platform: c.platform || found?.platform || c.link_type,
-          label: found?.label || c.platform || c.link_type,
-        };
+    const byLink = new Map<string, number>();
+    for (const event of events) {
+      if (isTap(event) && event.link_id) {
+        byLink.set(event.link_id, (byLink.get(event.link_id) ?? 0) + 1);
       }
-      countMap[key].count += 1;
-    });
-
-    return Object.values(countMap)
+    }
+    return [...byLink]
+      .map(([id, count]) => {
+        const link = linksList.find((item) => item.id === id);
+        return { id, count, label: link?.label || link?.platform || link?.type || "Deleted link" };
+      })
       .sort((a, b) => b.count - a.count)
-      .slice(0, 4);
-  }, [clicks, linksList]);
+      .slice(0, 5);
+  }, [events, linksList]);
 
   // Profile setup checklist
   const checklist = useMemo(() => {
@@ -266,26 +234,6 @@ function DashboardPage() {
   const showExpiryNotice = isPro && proUntil && daysLeft !== null;
   const isExpiringSoon = showExpiryNotice && daysLeft <= 7;
 
-  const tiles = [
-    { to: "/profile", label: "Profile", icon: User, desc: "Name, bio, avatar" },
-    {
-      to: "/links",
-      label: "Links",
-      icon: Link2,
-      desc: `${counts.links} link${counts.links === 1 ? "" : "s"}`,
-    },
-    { to: "/design", label: "Design", icon: Palette, desc: "Themes & colors" },
-    {
-      to: "/financial",
-      label: "Financial",
-      icon: Wallet,
-      desc: `${counts.financial} method${counts.financial === 1 ? "" : "s"}`,
-    },
-    { to: "/share", label: "Share & NFC", icon: QrCode, desc: "QR codes & flyers" },
-    { to: "/preview", label: "Preview", icon: Eye, desc: "Live iPhone preview" },
-    { to: "/settings", label: "Settings", icon: SettingsIcon, desc: "Security & Google" },
-  ] as const;
-
   const dismissDomainNotice = () => {
     setDomainNoticeDismissed(true);
     if (typeof window !== "undefined") {
@@ -309,55 +257,63 @@ function DashboardPage() {
     a.click();
   };
 
+  const role = [profile?.job_title, profile?.company].filter(Boolean).join(" · ");
+
   return (
     <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      className="space-y-6"
+      className="space-y-4 sm:space-y-6"
     >
-      {/* Header */}
-      <motion.header
-        variants={itemVariants}
-        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Welcome back{profile?.display_name ? `, ${profile.display_name.split(" ")[0]}` : ""}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Monitor tap analytics, customize your card, and share your digital identity.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setWizardOpen(true)}
-            className="gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-smooth"
-            title="Take a quick tour of MyTapCard"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> Guide
-          </Button>
-          {publicUrl && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setQrOpen(true)}
-                className="transition-smooth"
-              >
-                <QrCode className="h-4 w-4" /> Quick QR
-              </Button>
-              <Button asChild variant="hero" size="sm" className="transition-smooth">
-                <a href={publicUrl} target="_blank" rel="noreferrer">
-                  <ExternalLink className="h-4 w-4" /> View Card
-                </a>
-              </Button>
-            </>
-          )}
-        </div>
+      <motion.header variants={itemVariants} className="flex items-center justify-between gap-3">
+        <h1 className="min-w-0 truncate text-2xl font-bold sm:text-3xl">
+          {profile?.display_name ? `Hi, ${profile.display_name.split(" ")[0]}` : "Welcome"}
+        </h1>
+        <Button variant="ghost" size="sm" onClick={() => setWizardOpen(true)}>
+          <Sparkles className="text-primary" /> Guide
+        </Button>
       </motion.header>
+
+      {/* Your card */}
+      <motion.section variants={itemVariants}>
+        {publicUrl ? (
+          <div className="rounded-3xl bg-night p-5 text-white shadow-elegant sm:p-7">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-16 w-16 shrink-0 ring-2 ring-white/30">
+                <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+                <AvatarFallback className="bg-white/15 text-xl font-bold text-white">
+                  {(profile?.display_name || profile?.username || "?").charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <div className="truncate text-lg font-bold">
+                  {profile?.display_name || profile?.username}
+                </div>
+                {role && <div className="truncate text-sm text-white/80">{role}</div>}
+                <div className="truncate text-sm text-white/70">
+                  {publicUrl.replace(/^https?:\/\//, "")}
+                </div>
+              </div>
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              <CardAction icon={QrCode} label="Show QR" onClick={() => setQrOpen(true)} primary />
+              <CardAction icon={Copy} label="Copy link" onClick={handleCopyLink} />
+              <CardAction icon={ExternalLink} label="Open" href={publicUrl} />
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-border bg-card p-6">
+            <h2 className="text-lg font-semibold">Pick your username</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              It becomes the link to your card, so you can start sharing.
+            </p>
+            <Button asChild variant="hero" className="mt-4">
+              <Link to="/profile">Set username</Link>
+            </Button>
+          </div>
+        )}
+      </motion.section>
 
       {/* Domain Migration Warning */}
       {!domainNoticeDismissed && (
@@ -467,220 +423,110 @@ function DashboardPage() {
         </motion.section>
       )}
 
-      {/* Profile Snapshot & Public URL Bar */}
-      <motion.div variants={itemVariants}>
-        {publicUrl ? (
-          <div className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-5 shadow-soft sm:flex-row sm:items-center sm:justify-between transition-colors hover:border-primary/30">
-            <div className="flex items-center gap-4 min-w-0">
-              <Avatar className="h-14 w-14 ring-2 ring-primary/20 shrink-0">
-                <AvatarImage src={profile?.avatar_url ?? undefined} alt="Avatar" />
-                <AvatarFallback className="bg-gradient-primary text-primary-foreground font-bold">
-                  {profile?.display_name?.[0] || profile?.username?.[0] || "U"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold truncate text-base">
-                    {profile?.display_name || profile?.username}
-                  </span>
-                  {isPro && (
-                    <span className="rounded-full bg-gradient-gold px-2 py-0.5 text-[10px] font-bold text-foreground">
-                      PRO
-                    </span>
-                  )}
-                </div>
-                <p className="truncate font-mono text-xs text-muted-foreground mt-0.5">{publicUrl}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button variant="outline" size="sm" onClick={handleCopyLink} className="transition-smooth">
-                <Copy className="h-4 w-4" /> Copy Link
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setQrOpen(true)} className="transition-smooth">
-                <QrCode className="h-4 w-4" /> Show QR
-              </Button>
+      <motion.section variants={itemVariants} aria-label="Totals">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat
+            icon={Eye}
+            label="Profile views"
+            value={totals.views}
+            note={`${weekViews.toLocaleString()} in the last 7 days`}
+          />
+          <Stat
+            icon={MousePointerClick}
+            label="Link taps"
+            value={totals.taps}
+            note={`${weekTaps.toLocaleString()} in the last 7 days`}
+          />
+          <Stat icon={UserPlus} label="Contacts saved" value={totals.saves} note="All time" />
+          <Stat icon={Link2} label="Links" value={counts.links} note="On your card" />
+        </div>
+      </motion.section>
+
+      <motion.div variants={itemVariants} className="grid gap-4 lg:grid-cols-3">
+        <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold">Last 7 days</h2>
+            <div className="flex gap-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-sand" /> Views
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Taps
+              </span>
             </div>
           </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-border bg-card/60 p-5">
-            <h3 className="font-semibold">Pick your username</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Choose a unique username so people can find your digital business card.
-            </p>
-            <Button asChild variant="hero" size="sm" className="mt-3">
-              <Link to="/profile">Set username</Link>
-            </Button>
-          </div>
-        )}
-      </motion.div>
-
-      {/* 4 Stat Cards */}
-      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {/* Total Clicks */}
-        <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.2 } }}
-          className="rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-primary/40 hover:shadow-elegant"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Taps</span>
-            <MousePointerClick className="h-4 w-4 text-primary" />
-          </div>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
-            <AnimatedNumber value={totalClicks} />
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Lifetime card link interactions</p>
-        </motion.div>
-
-        {/* 7-Day Clicks */}
-        <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.2 } }}
-          className="rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-emerald-500/40 hover:shadow-elegant"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-semibold uppercase tracking-wider">7-Day Clicks</span>
-            <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
-            <AnimatedNumber value={clicksLast7Days.length} />
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Clicks in the last 7 days</p>
-        </motion.div>
-
-        {/* Active Links */}
-        <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.2 } }}
-          className="rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-blue-500/40 hover:shadow-elegant"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-semibold uppercase tracking-wider">Active Links</span>
-            <Link2 className="h-4 w-4 text-blue-500" />
-          </div>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
-            <AnimatedNumber value={counts.links} />
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Contact & social platforms</p>
-        </motion.div>
-
-        {/* Payment Methods */}
-        <motion.div
-          whileHover={{ y: -3, transition: { duration: 0.2 } }}
-          className="rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-amber-500/40 hover:shadow-elegant"
-        >
-          <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-semibold uppercase tracking-wider">Payment Channels</span>
-            <Wallet className="h-4 w-4 text-amber-500" />
-          </div>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
-            <AnimatedNumber value={counts.financial} />
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">Wallets & payment methods</p>
-        </motion.div>
-      </motion.div>
-
-      {/* Analytics Breakdown & Top Links Grid */}
-      <motion.div variants={itemVariants} className="grid gap-6 lg:grid-cols-3">
-        {/* 7-Day Tap Timeline Chart */}
-        <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-soft lg:col-span-2 transition-colors hover:border-primary/30">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold">Tap & Click Activity</h2>
-              <p className="text-xs text-muted-foreground">Daily link engagement for the past 7 days</p>
-            </div>
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-              Last 7 Days
-            </span>
-          </div>
-
-          {totalClicks > 0 ? (
-            <div className="mt-6 flex h-44 items-end gap-2 sm:gap-4 pt-6 pb-2">
-              {dailyActivity.map((day, i) => {
-                const heightPct = Math.max(12, Math.round((day.count / maxDailyCount) * 100));
-                return (
-                  <div key={day.dateStr} className="flex-1 flex flex-col items-center gap-2 group">
-                    <div className="text-[11px] font-bold text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-                      {day.count}
-                    </div>
-                    <div className="w-full rounded-t-xl bg-secondary/80 overflow-hidden flex items-end h-28">
-                      <motion.div
-                        initial={{ scaleY: 0 }}
-                        animate={{ scaleY: 1 }}
-                        transition={{ duration: 0.5, delay: 0.1 + i * 0.05, ease: "easeOut" }}
-                        className="w-full bg-gradient-primary rounded-t-xl transition-all duration-300 group-hover:brightness-110 origin-bottom"
-                        style={{ height: `${heightPct}%` }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {day.label}
-                    </span>
+          {weekViews + weekTaps > 0 ? (
+            <ul className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-3">
+              {week.map((day) => (
+                <li
+                  key={day.key}
+                  className="text-center"
+                  aria-label={`${day.date.toLocaleDateString(undefined, { weekday: "long" })}: ${day.views} views, ${day.taps} taps`}
+                >
+                  <div className="flex h-32 items-end justify-center gap-0.5 sm:gap-1">
+                    <Bar value={day.views} max={weekMax} className="bg-sand" />
+                    <Bar value={day.taps} max={weekMax} className="bg-primary" />
                   </div>
-                );
-              })}
-            </div>
+                  <div className="mt-2 text-[11px] font-medium text-muted-foreground">
+                    {day.date.toLocaleDateString(undefined, { weekday: "short" })}
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : (
-            <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border py-8 text-center bg-secondary/20">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
-                <MousePointerClick className="h-5 w-5" />
-              </div>
-              <h3 className="mt-2 text-sm font-semibold">No clicks recorded yet</h3>
-              <p className="mt-1 max-w-xs text-xs text-muted-foreground">
-                Tap your NFC card or share your QR code to start tracking live visitor engagement.
+            <div className="mt-4 rounded-2xl bg-secondary/40 p-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                No visits this week. Share your card to get some.
               </p>
-              <Button asChild variant="hero" size="sm" className="mt-4 transition-smooth">
+              <Button asChild variant="hero" size="sm" className="mt-3">
                 <Link to="/share">
-                  <Share2 className="h-3.5 w-3.5 mr-1" /> Share Your Card
+                  <Share2 /> Share your card
                 </Link>
               </Button>
             </div>
           )}
         </section>
 
-        {/* Top Performing Links */}
-        <section className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-soft flex flex-col transition-colors hover:border-primary/30">
-          <h2 className="text-base sm:text-lg font-bold">Top Performing Links</h2>
-          <p className="text-xs text-muted-foreground">Most clicked links by visitors</p>
-
-          <div className="mt-4 flex-1 flex flex-col justify-center">
-            {topLinks.length > 0 ? (
-              <div className="space-y-3">
-                {topLinks.map((item, i) => (
-                  <div key={i} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="capitalize">{item.label}</span>
-                      <span className="text-muted-foreground">{item.count} clicks</span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.round((item.count / totalClicks) * 100)}%` }}
-                        transition={{ duration: 0.6, delay: 0.15 + i * 0.08, ease: "easeOut" }}
-                        className="h-full bg-gradient-primary rounded-full"
-                      />
-                    </div>
+        <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
+          <h2 className="text-lg font-bold">Top links</h2>
+          <p className="text-xs text-muted-foreground">Last 30 days</p>
+          {topLinks.length > 0 ? (
+            <ol className="mt-4 space-y-3">
+              {topLinks.map((link) => (
+                <li key={link.id}>
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="truncate font-medium capitalize">{link.label}</span>
+                    <span className="font-semibold tabular-nums">{link.count}</span>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="py-6 text-center text-xs text-muted-foreground">
-                <p>Link rankings appear once visitors start clicking your links.</p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-border">
-            <Link
-              to="/links"
-              className="flex items-center justify-between text-xs font-semibold text-primary hover:underline transition-colors"
-            >
-              <span>Manage all links ({counts.links})</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${(link.count / topLinks[0].count) * 100}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Your most tapped links will show up here.
+            </p>
+          )}
+          <Link
+            to="/links"
+            className="mt-3 flex min-h-11 items-center justify-between text-sm font-semibold text-primary"
+          >
+            See all links <ArrowRight className="h-4 w-4" />
+          </Link>
         </section>
       </motion.div>
 
       {/* Card Setup Checklist (if not 100% complete) */}
-      {!isProfileComplete && (
-        <motion.section variants={itemVariants} className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-soft">
+      {!loading && !isProfileComplete && (
+        <motion.section
+          variants={itemVariants}
+          className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-soft"
+        >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
@@ -719,7 +565,9 @@ function DashboardPage() {
                   ) : (
                     <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
                   )}
-                  <span className={item.done ? "line-through text-muted-foreground" : "text-foreground"}>
+                  <span
+                    className={item.done ? "line-through text-muted-foreground" : "text-foreground"}
+                  >
                     {item.label}
                   </span>
                 </div>
@@ -730,39 +578,13 @@ function DashboardPage() {
         </motion.section>
       )}
 
-      {/* Quick Navigation Tiles */}
-      <motion.div variants={itemVariants}>
-        <h2 className="text-base sm:text-lg font-bold mb-3">Quick Navigation</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {tiles.map((t) => (
-            <motion.div
-              key={t.to}
-              whileHover={{ y: -3, transition: { duration: 0.2 } }}
-            >
-              <Link
-                to={t.to}
-                className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-primary/40 hover:shadow-elegant"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground group-hover:scale-110 transition-transform duration-300">
-                  <t.icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="font-semibold text-sm truncate">{t.label}</div>
-                  <div className="text-xs text-muted-foreground truncate">{t.desc}</div>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
-
       {/* Quick QR Dialog Modal */}
       <Dialog open={qrOpen} onOpenChange={setQrOpen}>
         <DialogContent className="sm:max-w-sm max-w-[90vw] p-6 text-center">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold">Instant Tap QR Code</DialogTitle>
+            <DialogTitle className="text-lg font-bold">Scan to open my card</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Let someone scan this code to instantly open your digital card.
+              Let someone point their phone camera at this code.
             </DialogDescription>
           </DialogHeader>
 
@@ -775,10 +597,20 @@ function DashboardPage() {
           )}
 
           <div className="flex items-center justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={handleCopyLink} className="transition-smooth">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyLink}
+              className="transition-smooth"
+            >
               <Copy className="h-4 w-4" /> Copy Link
             </Button>
-            <Button variant="hero" size="sm" onClick={handleDownloadQr} className="transition-smooth">
+            <Button
+              variant="hero"
+              size="sm"
+              onClick={handleDownloadQr}
+              className="transition-smooth"
+            >
               <Download className="h-4 w-4" /> Download
             </Button>
           </div>
@@ -793,5 +625,75 @@ function DashboardPage() {
         onClose={() => setWizardOpen(false)}
       />
     </motion.div>
+  );
+}
+
+function CardAction({
+  icon: Icon,
+  label,
+  href,
+  onClick,
+  primary = false,
+}: {
+  icon: typeof QrCode;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  primary?: boolean;
+}) {
+  const className = `flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold transition-smooth active:scale-95 ${primary ? "bg-white text-[#190d30]" : "bg-white/10 text-white hover:bg-white/20"}`;
+  const content = (
+    <>
+      <Icon className="h-5 w-5" /> {label}
+    </>
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={className}>
+      {content}
+    </a>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {content}
+    </button>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  note,
+}: {
+  icon: typeof Eye;
+  label: string;
+  value: number;
+  note: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <Icon className="h-4 w-4 shrink-0 text-primary" /> {label}
+      </div>
+      <div className="mt-2 font-display text-3xl font-bold tabular-nums">
+        <AnimatedNumber value={value} />
+      </div>
+      <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+function Bar({ value, max, className }: { value: number; max: number; className: string }) {
+  return (
+    <div className="flex h-full w-full max-w-5 flex-col items-center justify-end">
+      {value > 0 && (
+        <span className="mb-1 text-[10px] font-semibold tabular-nums text-muted-foreground">
+          {value}
+        </span>
+      )}
+      <div
+        className={`w-full rounded-t-md ${className}`}
+        style={{ height: value > 0 ? `${Math.max(4, (value / max) * 82)}%` : "2px" }}
+      />
+    </div>
   );
 }

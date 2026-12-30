@@ -21,13 +21,13 @@ import { Route as AuthenticatedPreviewRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated.profile'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
 import { Route as AuthenticatedShareRouteImport } from './routes/_authenticated.share'
+import { Route as AuthenticatedSignatureRouteImport } from './routes/_authenticated.signature'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated.subscription'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthRegisterRouteImport } from './routes/auth.register'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
-import { Route as ApiCronTrialRemindersRouteImport } from './routes/api.cron.trial-reminders'
 import { Route as ApiPaymentsAdminReviewRouteImport } from './routes/api.payments.admin-review'
 import { Route as ApiPaymentsCreateRouteImport } from './routes/api.payments.create'
 import { Route as ApiPaymentsVerifyBinanceRouteImport } from './routes/api.payments.verify-binance'
@@ -91,6 +91,11 @@ const AuthenticatedShareRoute = AuthenticatedShareRouteImport.update({
   path: '/share',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSignatureRoute = AuthenticatedSignatureRouteImport.update({
+  id: '/signature',
+  path: '/signature',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSubscriptionRoute =
   AuthenticatedSubscriptionRouteImport.update({
     id: '/subscription',
@@ -122,11 +127,6 @@ const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
   path: '/auth/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCronTrialRemindersRoute = ApiCronTrialRemindersRouteImport.update({
-  id: '/api/cron/trial-reminders',
-  path: '/api/cron/trial-reminders',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPaymentsAdminReviewRoute = ApiPaymentsAdminReviewRouteImport.update({
   id: '/api/payments/admin-review',
   path: '/api/payments/admin-review',
@@ -156,13 +156,13 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/share': typeof AuthenticatedShareRoute
+  '/signature': typeof AuthenticatedSignatureRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/api/cron/trial-reminders': typeof ApiCronTrialRemindersRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
@@ -179,13 +179,13 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/share': typeof AuthenticatedShareRoute
+  '/signature': typeof AuthenticatedSignatureRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/api/cron/trial-reminders': typeof ApiCronTrialRemindersRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
@@ -204,13 +204,13 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/share': typeof AuthenticatedShareRoute
+  '/_authenticated/signature': typeof AuthenticatedSignatureRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/api/cron/trial-reminders': typeof ApiCronTrialRemindersRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
@@ -229,13 +229,13 @@ export interface FileRouteTypes {
     | '/profile'
     | '/settings'
     | '/share'
+    | '/signature'
     | '/subscription'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
-    | '/api/cron/trial-reminders'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
@@ -252,13 +252,13 @@ export interface FileRouteTypes {
     | '/profile'
     | '/settings'
     | '/share'
+    | '/signature'
     | '/subscription'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
-    | '/api/cron/trial-reminders'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
@@ -276,13 +276,13 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/settings'
     | '/_authenticated/share'
+    | '/_authenticated/signature'
     | '/_authenticated/subscription'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
-    | '/api/cron/trial-reminders'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
@@ -297,7 +297,6 @@ export interface RootRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
-  ApiCronTrialRemindersRoute: typeof ApiCronTrialRemindersRoute
   ApiPaymentsAdminReviewRoute: typeof ApiPaymentsAdminReviewRoute
   ApiPaymentsCreateRoute: typeof ApiPaymentsCreateRoute
   ApiPaymentsVerifyBinanceRoute: typeof ApiPaymentsVerifyBinanceRoute
@@ -389,6 +388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShareRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/signature': {
+      id: '/_authenticated/signature'
+      path: '/signature'
+      fullPath: '/signature'
+      preLoaderRoute: typeof AuthenticatedSignatureRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/subscription': {
       id: '/_authenticated/subscription'
       path: '/subscription'
@@ -431,13 +437,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/cron/trial-reminders': {
-      id: '/api/cron/trial-reminders'
-      path: '/api/cron/trial-reminders'
-      fullPath: '/api/cron/trial-reminders'
-      preLoaderRoute: typeof ApiCronTrialRemindersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/payments/admin-review': {
       id: '/api/payments/admin-review'
       path: '/api/payments/admin-review'
@@ -472,6 +471,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedShareRoute: typeof AuthenticatedShareRoute
+  AuthenticatedSignatureRoute: typeof AuthenticatedSignatureRoute
   AuthenticatedSubscriptionRoute: typeof AuthenticatedSubscriptionRoute
 }
 
@@ -485,6 +485,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedShareRoute: AuthenticatedShareRoute,
+  AuthenticatedSignatureRoute: AuthenticatedSignatureRoute,
   AuthenticatedSubscriptionRoute: AuthenticatedSubscriptionRoute,
 }
 
@@ -501,7 +502,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
-  ApiCronTrialRemindersRoute: ApiCronTrialRemindersRoute,
   ApiPaymentsAdminReviewRoute: ApiPaymentsAdminReviewRoute,
   ApiPaymentsCreateRoute: ApiPaymentsCreateRoute,
   ApiPaymentsVerifyBinanceRoute: ApiPaymentsVerifyBinanceRoute,

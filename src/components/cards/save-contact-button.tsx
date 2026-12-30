@@ -5,6 +5,7 @@ import { downloadVCard, type VCardContact } from "@/lib/vcard";
 
 interface SaveContactActionsProps {
   contact: VCardContact;
+  onSave?: () => void;
   accentStyle?: React.CSSProperties;
   btnRadius?: string;
   className?: string;
@@ -12,6 +13,7 @@ interface SaveContactActionsProps {
 
 export function SaveContactActions({
   contact,
+  onSave,
   accentStyle,
   btnRadius = "rounded-xl",
   className = "",
@@ -20,6 +22,7 @@ export function SaveContactActions({
 
   const handleSaveContact = () => {
     downloadVCard(contact);
+    onSave?.();
     toast.success("Contact file downloaded", {
       description: "Open the file to save directly into your phone contacts.",
     });

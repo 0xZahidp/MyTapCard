@@ -25,6 +25,9 @@ import { toast } from "sonner";
 import { TiltCard } from "@/components/cards/tilt-card";
 import { SaveContactActions } from "@/components/cards/save-contact-button";
 import type { VCardContact } from "@/lib/vcard";
+import { CONTACT_SAVE, PROFILE_VIEW } from "@/lib/analytics";
+import { isLinkLive } from "@/lib/link-schedule";
+import { readSource, withoutSource } from "@/lib/visit-source";
 
 export const Route = createFileRoute("/$username")({
   loader: async ({ params }) => {
@@ -67,7 +70,8 @@ export const Route = createFileRoute("/$username")({
     return {
       profile,
       groups: groups ?? [],
-      links: links ?? [],
+      // Scheduled links only show between their start and end time
+      links: (links ?? []).filter((link) => isLinkLive(link)),
       cards: (cards ?? []) as any[],
       financial: financial ?? [],
     };
@@ -525,6 +529,25 @@ function buildFinancialHref(m: { type: string; value: string }) {
   }
 }
 
+/** Fire-and-forget; the database lets anyone record visits to a public card. */
+function logEvent(userId: string, type: string, platform: string | null, linkId?: string) {
+  // The owner's in-app preview loads this page in a frame, which isn't a real visit
+  if (window.self !== window.top) return;
+  const source = readSource(window.location.search);
+  void supabase
+    .from("link_clicks")
+    .insert({
+      user_id: userId,
+      link_id: linkId ?? null,
+      link_type: type,
+      platform,
+      ...(source ? { source } : {}),
+    })
+    .then(({ error }) => {
+      if (error) console.error("Could not record visit:", error.message);
+    });
+}
+
 function PublicProfile() {
   const { profile, groups, links, cards, financial } = Route.useLoaderData();
   const themeClass = profile.theme === "dark" ? "dark" : "";
@@ -544,13 +567,7 @@ function PublicProfile() {
   const [tab, setTab] = useState<"links" | "financial">(initialTab);
 
   function logClick(link: any) {
-    // fire-and-forget; RLS allows public insert when profile is public
-    void supabase.from("link_clicks").insert({
-      user_id: profile.id,
-      link_id: link.id,
-      link_type: link.type,
-      platform: link.platform ?? null,
-    } as any);
+    logEvent(profile.id, link.type, link.platform ?? null, link.id);
   }
 
   const accentKey = (profile as any).accent_color ?? "deep";
@@ -607,12 +624,7 @@ function PublicProfile() {
           : "rounded-3xl";
 
   useEffect(() => {
-    void supabase.from("link_clicks").insert({
-      user_id: profile.id,
-      link_id: null,
-      link_type: "profile_view",
-      platform: "profile",
-    } as any);
+    logEvent(profile.id, PROFILE_VIEW, "profile");
   }, [profile.id]);
 
   // Pro-only animation classes
@@ -646,10 +658,13 @@ function PublicProfile() {
     username: profile.username || undefined,
     bio: profile.bio || undefined,
     avatarUrl: profile.avatar_url || undefined,
+    jobTitle: profile.job_title,
+    company: profile.company,
     phone: primaryPhone,
     email: primaryEmail,
-    url: typeof window !== "undefined" ? window.location.href : undefined,
+    url: typeof window !== "undefined" ? withoutSource(window.location.href) : undefined,
   };
+  const role = [profile.job_title, profile.company].filter((part) => part?.trim()).join(" · ");
 
   return (
     <div className={themeClass} style={{ fontFamily: fontStack[fontFamily] ?? fontStack.inter }}>
@@ -660,20 +675,21 @@ function PublicProfile() {
         rel="stylesheet"
       />
       <div className={`min-h-screen ${bgClass} text-foreground`}>
-        <div className="mx-auto max-w-md px-4 pb-10 pt-8">
+        <div className="mx-auto max-w-md px-3 pb-10 pt-4 sm:px-4 sm:pt-8">
           {/* Profile card */}
           <TiltCard
             className={cardRadius}
             style={isPro ? { animationDelay: "0ms" } : undefined}
           >
             <section
-              className={`${cardRadius} bg-card p-6 text-center text-card-foreground shadow-elegant ${proCard}`}
+              className={`${cardRadius} overflow-hidden bg-card px-5 pb-5 text-center text-card-foreground shadow-elegant ${proCard}`}
             >
+              <div className="-mx-5 h-24" style={accentStyle} />
               <div
-                className={`mx-auto mb-4 inline-flex ${avatarRadius} p-1 ${proAvatar}`}
-                style={{ ...accentStyle, color: accent.from }}
+                className={`relative mx-auto -mt-14 mb-3 inline-flex ${avatarRadius} ${proAvatar}`}
+                style={{ color: accent.from }}
               >
-                <Avatar className={`h-24 w-24 ring-4 ring-card ${avatarRadius}`}>
+                <Avatar className={`h-28 w-28 ring-4 ring-card ${avatarRadius}`}>
                   <AvatarImage
                     src={profile.avatar_url ?? undefined}
                     alt={profile.display_name ?? profile.username ?? ""}
@@ -685,7 +701,7 @@ function PublicProfile() {
                 </Avatar>
               </div>
               <div className="flex items-center justify-center gap-2">
-                <h1 className="text-xl font-bold">{profile.display_name ?? profile.username}</h1>
+                <h1 className="text-2xl font-bold">{profile.display_name ?? profile.username}</h1>
                 {showVerifiedBadge && (
                   <span
                     className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[11px] font-bold text-primary-foreground shadow-soft"
@@ -700,6 +716,7 @@ function PublicProfile() {
                   @{profile.username}
                 </div>
               )}
+              {role && <p className="mt-1 text-sm font-medium">{role}</p>}
               {profile.bio && (
                 <FormattedBio
                   value={profile.bio}
@@ -710,6 +727,7 @@ function PublicProfile() {
               {/* 1-Tap Save Contact (vCard) & Native Share */}
               <SaveContactActions
                 contact={contactData}
+                onSave={() => logEvent(profile.id, CONTACT_SAVE, "profile")}
                 accentStyle={accentStyle}
                 btnRadius={btnRadius}
                 className="mt-5 pt-1"
