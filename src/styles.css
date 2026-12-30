@@ -7,12 +7,12 @@
 /* ==========================================================================
    MyTapCard — Brand Design System
    Brand palette: #FAF9FF / #C8C3D8 / #A855F7 / #6D28D9 / #190D30
-   Typography: Space Grotesk (Display) + Plus Jakarta Sans (Body)
+   Typography: Plus Jakarta Sans, with Hind Siliguri for Bangla
    ========================================================================== */
 
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

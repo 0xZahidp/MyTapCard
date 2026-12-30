@@ -9,6 +9,8 @@ interface SaveContactActionsProps {
   accentStyle?: React.CSSProperties;
   btnRadius?: string;
   className?: string;
+  /** Extra classes for the main button only */
+  saveClassName?: string;
 }
 
 export function SaveContactActions({
@@ -17,6 +19,7 @@ export function SaveContactActions({
   accentStyle,
   btnRadius = "rounded-xl",
   className = "",
+  saveClassName = "",
 }: SaveContactActionsProps) {
   const [copied, setCopied] = useState(false);
 
@@ -61,7 +64,7 @@ export function SaveContactActions({
       <button
         type="button"
         onClick={handleSaveContact}
-        className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 font-semibold text-sm text-white shadow-soft transition-smooth hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] ${btnRadius}`}
+        className={`flex-1 flex items-center justify-center gap-2 py-3.5 px-4 font-semibold text-base text-white shadow-soft transition-smooth hover:opacity-95 hover:scale-[1.01] active:scale-[0.99] ${btnRadius} ${saveClassName}`}
         style={accentStyle}
       >
         <UserPlus className="h-4 w-4 shrink-0" />
@@ -71,7 +74,7 @@ export function SaveContactActions({
       <button
         type="button"
         onClick={handleShare}
-        className={`flex items-center justify-center p-3 font-semibold text-sm bg-card text-foreground border border-border shadow-soft transition-smooth hover:bg-secondary/70 active:scale-95 ${btnRadius}`}
+        className={`flex items-center justify-center p-4 font-semibold text-sm bg-card text-foreground border border-border shadow-soft transition-smooth hover:bg-secondary/70 active:scale-95 ${btnRadius}`}
         title="Share Profile"
         aria-label="Share profile"
       >

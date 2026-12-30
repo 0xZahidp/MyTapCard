@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus } from "@/hooks/use-pro";
+import { CARD_FONTS, fontLinks, type CardFont, type FontCategory } from "@/lib/fonts";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -24,7 +25,10 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/design")({
-  head: () => ({ meta: [{ title: "Design — MyTapCard" }] }),
+  head: () => ({
+    meta: [{ title: "Design — MyTapCard" }],
+    links: fontLinks(CARD_FONTS.map((f) => f.id)),
+  }),
   component: DesignPage,
 });
 
@@ -81,44 +85,12 @@ const BACKGROUND_PREVIEW_CLASS: Record<string, string> = {
   paper: "bg-paper",
 };
 
-const FONT_GROUPS: Record<
-  "sans" | "serif" | "display" | "mono",
-  Array<{ id: string; name: string; css: string }>
-> = {
-  sans: [
-    { id: "inter", name: "Inter", css: "'Inter', sans-serif" },
-    { id: "poppins", name: "Poppins", css: "'Poppins', sans-serif" },
-    { id: "space", name: "Space Grotesk", css: "'Space Grotesk', sans-serif" },
-    { id: "dmsans", name: "DM Sans", css: "'DM Sans', sans-serif" },
-    { id: "montserrat", name: "Montserrat", css: "'Montserrat', sans-serif" },
-    { id: "manrope", name: "Manrope", css: "'Manrope', sans-serif" },
-    { id: "sora", name: "Sora", css: "'Sora', sans-serif" },
-  ],
-  serif: [
-    { id: "playfair", name: "Playfair", css: "'Playfair Display', serif" },
-    { id: "lora", name: "Lora", css: "'Lora', serif" },
-    { id: "merriweather", name: "Merriweather", css: "'Merriweather', serif" },
-    { id: "cormorant", name: "Cormorant", css: "'Cormorant Garamond', serif" },
-    { id: "libre", name: "Libre Baskerville", css: "'Libre Baskerville', serif" },
-  ],
-  display: [
-    { id: "bebas", name: "Bebas Neue", css: "'Bebas Neue', sans-serif" },
-    { id: "caveat", name: "Caveat", css: "'Caveat', cursive" },
-    { id: "archivo", name: "Archivo Black", css: "'Archivo Black', sans-serif" },
-    { id: "fraunces", name: "Fraunces", css: "'Fraunces', serif" },
-  ],
-  mono: [
-    { id: "mono", name: "JetBrains Mono", css: "'JetBrains Mono', monospace" },
-    { id: "firacode", name: "Fira Code", css: "'Fira Code', monospace" },
-    { id: "roboto-mono", name: "Roboto Mono", css: "'Roboto Mono', monospace" },
-  ],
+const FONT_GROUPS: Record<FontCategory, CardFont[]> = {
+  sans: CARD_FONTS.filter((f) => f.category === "sans"),
+  serif: CARD_FONTS.filter((f) => f.category === "serif"),
+  display: CARD_FONTS.filter((f) => f.category === "display"),
+  mono: CARD_FONTS.filter((f) => f.category === "mono"),
 };
-const ALL_FONTS = [
-  ...FONT_GROUPS.sans,
-  ...FONT_GROUPS.serif,
-  ...FONT_GROUPS.display,
-  ...FONT_GROUPS.mono,
-];
 
 const AVATAR_SHAPES = [
   { id: "circle", name: "Circle" },
