@@ -1,7 +1,5 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -9,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ReorderButtons } from "@/components/ui/reorder-buttons";
-import { Trash2, MessageSquareQuote, Megaphone, StickyNote, Sparkles } from "lucide-react";
+import { SortableRow, type RowControls } from "@/components/links/sortable-row";
+import { MessageSquareQuote, Megaphone, StickyNote, Sparkles } from "lucide-react";
 
 export interface CardRow {
   id: string;
@@ -39,56 +37,47 @@ export function CardEditor({
   card,
   onChange,
   onDelete,
-  index,
-  total,
-  onMove,
+  controls,
   isPro = false,
 }: {
   card: CardRow;
   onChange: (id: string, patch: Partial<CardRow>) => void;
   onDelete: (id: string) => void;
-  index?: number;
-  total?: number;
-  onMove?: (delta: -1 | 1) => void;
+  controls: RowControls;
   isPro?: boolean;
 }) {
-  const KindIcon = KIND_OPTIONS.find((k) => k.value === card.kind)?.icon ?? StickyNote;
+  const kind = KIND_OPTIONS.find((k) => k.value === card.kind) ?? KIND_OPTIONS[0];
   return (
-    <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/5 to-transparent p-3">
-      <div className="flex items-start gap-2">
-        {typeof index === "number" && typeof total === "number" && onMove && (
-          <ReorderButtons index={index} total={total} vertical onMove={onMove} />
-        )}
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-          <KindIcon className="h-4 w-4" />
-        </div>
-        <div className="flex-1 grid gap-2 sm:grid-cols-[160px_1fr]">
-          <Select value={card.kind} onValueChange={(v) => onChange(card.id, { kind: v })}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {KIND_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  <span className="flex items-center gap-2">
-                    <o.icon className="h-3.5 w-3.5" /> {o.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            placeholder="Title (optional)"
-            value={card.title ?? ""}
-            onChange={(e) => onChange(card.id, { title: e.target.value || null })}
-          />
-        </div>
-        <Switch checked={!card.hidden} onCheckedChange={(v) => onChange(card.id, { hidden: !v })} />
-        <Button variant="ghost" size="icon" onClick={() => onDelete(card.id)}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
+    <SortableRow
+      icon={<kind.icon className="h-4 w-4" />}
+      title={card.title?.trim() || kind.label}
+      subtitle={card.content.trim() || "Tap to write something"}
+      shown={!card.hidden}
+      onShownChange={(shown) => onChange(card.id, { hidden: !shown })}
+      onDelete={() => onDelete(card.id)}
+      controls={controls}
+    >
+      <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
+        <Select value={card.kind} onValueChange={(v) => onChange(card.id, { kind: v })}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {KIND_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                <span className="flex items-center gap-2">
+                  <o.icon className="h-3.5 w-3.5" /> {o.label}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          placeholder="Title (optional)"
+          value={card.title ?? ""}
+          onChange={(e) => onChange(card.id, { title: e.target.value || null })}
+        />
       </div>
-
       <div className="mt-2 space-y-2">
         <Textarea
           rows={3}
@@ -179,6 +168,6 @@ export function CardEditor({
           </label>
         </div>
       </div>
-    </div>
+    </SortableRow>
   );
 }

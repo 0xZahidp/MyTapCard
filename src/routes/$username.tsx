@@ -70,8 +70,8 @@ export const Route = createFileRoute("/$username")({
     return {
       profile,
       groups: groups ?? [],
-      // Scheduled links only show between their start and end time
-      links: (links ?? []).filter((link) => isLinkLive(link)),
+      // Leave out unfinished links, and scheduled ones outside their start and end time
+      links: (links ?? []).filter((link) => link.value?.trim() && isLinkLive(link)),
       cards: (cards ?? []) as any[],
       financial: financial ?? [],
     };

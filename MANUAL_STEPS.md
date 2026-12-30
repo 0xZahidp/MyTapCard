@@ -91,6 +91,8 @@ Check these with your real account:
 - [ ] Sign up, sign in, Google sign-in and "Forgot password"
 - [ ] Profile: add a job title and company, save, and see them on your card
 - [ ] Save the contact on a phone: job title and company are included
+- [ ] Links (no SQL needed for this part): paste an Instagram link and add it, drag a link to a new
+      place on your phone, then reload and check the order stayed
 - [ ] Links: schedule a link for later. It must not show on your card yet
 - [ ] Share: scan the QR code, then look for the visit under Links → Analytics
 - [ ] Email signature: copy it and paste it into Gmail
