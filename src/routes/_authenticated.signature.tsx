@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Code, Copy, Crown } from "lucide-react";
 import { toast } from "sonner";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useProStatus } from "@/hooks/use-pro";
@@ -96,7 +97,7 @@ function SignaturePage() {
     }
   }
 
-  if (loading || proLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (loading || proLoading) return <PageLoader />;
 
   return (
     <div className="space-y-5">

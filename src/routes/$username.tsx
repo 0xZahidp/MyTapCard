@@ -34,10 +34,12 @@ import {
   softAccent,
   solidAccent,
 } from "@/lib/card-accent";
+import { PaymentIcon } from "@/components/payments/payment-icon";
 import { useDesignPreview } from "@/lib/design-preview";
 import { DEFAULT_CARD_FONT, fontCss, fontLinks } from "@/lib/fonts";
 import { isLinkLive } from "@/lib/link-schedule";
 import { isMissingColumn } from "@/lib/missing-column";
+import { bankRows, isBankType, PAYMENT_LABELS, wiseLink } from "@/lib/payment-methods";
 import { readSource, withoutSource } from "@/lib/visit-source";
 
 export const Route = createFileRoute("/$username")({
@@ -96,7 +98,8 @@ export const Route = createFileRoute("/$username")({
       // Leave out unfinished links, and scheduled ones outside their start and end time
       links: (links ?? []).filter((link) => link.value?.trim() && isLinkLive(link)),
       cards: (cards ?? []) as any[],
-      financial: financial ?? [],
+      // Leave out methods that have nothing to pay to yet
+      financial: (financial ?? []).filter((method) => method.value?.trim()),
     };
   },
   head: ({ loaderData }) => {
@@ -331,26 +334,6 @@ function normalizePhoneForUri(value: string) {
   return digits ? `+${digits}` : trimmed;
 }
 
-const FINANCIAL_LABELS: Record<string, string> = {
-  bkash: "bKash",
-  nagad: "Nagad",
-  rocket: "Rocket",
-  upay: "Upay",
-  paypal: "PayPal",
-  venmo: "Venmo",
-  cashapp: "Cash App",
-  zelle: "Zelle",
-  revolut: "Revolut",
-  wise: "Wise",
-  iban: "Bank / IBAN",
-  btc: "Bitcoin",
-  eth: "Ethereum",
-  usdt: "USDT",
-  binance: "Binance",
-  stripe: "Stripe Payment Link",
-  other: "Other",
-};
-
 const SOCIAL_ICON_FILES: Record<string, string> = {
   facebook: "facebook.svg",
   instagram: "instagram.svg",
@@ -484,26 +467,6 @@ const LINK_TYPE_ICON_FILES: Record<string, string> = {
   url: "",
 };
 
-const FINANCIAL_ICON_FILES: Record<string, string> = {
-  bkash: "bkash.svg",
-  nagad: "nagad.svg",
-  rocket: "rocket.svg",
-  upay: "upay.svg",
-  binance: "binance.svg",
-  paypal: "paypal.svg",
-  venmo: "venmo.svg",
-  cashapp: "cashapp.svg",
-  zelle: "zelle.svg",
-  revolut: "revolut.svg",
-  wise: "wise.svg",
-  btc: "btc.svg",
-  eth: "eth.svg",
-  bitcoin: "bitcoin.svg",
-  ethereum: "ethereum.svg",
-  usdt: "usdt.svg",
-  stripe: "stripe.svg",
-};
-
 const BTN_RADIUS: Record<string, string> = {
   rounded: "rounded-2xl",
   pill: "rounded-full",
@@ -532,6 +495,8 @@ function buildFinancialHref(m: { type: string; value: string }) {
       return `https://paypal.me/${v.replace(/^@/, "")}`;
     case "stripe":
       return /^https?:\/\//.test(v) ? v : `https://${v}`;
+    case "wise":
+      return wiseLink(v);
     case "venmo":
       return `https://venmo.com/${v.replace(/^@/, "")}`;
     case "cashapp":
@@ -1026,7 +991,7 @@ function CopyableField({
     <div className="flex items-start justify-between gap-2 rounded-lg bg-card/60 px-3 py-2 text-card-foreground">
       <div className="min-w-0">
         <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-        <div className="truncate font-mono text-sm">{value}</div>
+        <div className="break-words font-mono text-sm">{value}</div>
       </div>
       {copyable && (
         <button
@@ -1048,68 +1013,57 @@ function CopyableField({
 
 function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.CSSProperties }) {
   const href = buildFinancialHref(method);
-  const typeLabel = FINANCIAL_LABELS[method.type] ?? method.type;
-  const label = method.label || typeLabel;
+  const typeLabel = PAYMENT_LABELS[method.type] ?? method.type;
   const copyable = method.copyable !== false;
+  const isBank = isBankType(method.type);
+  const label = method.label || (isBank && method.bank_name?.trim()) || typeLabel;
 
-  if (method.type === "iban") {
-    const fields: Array<{ label: string; value: string | null | undefined; required?: boolean }> = [
-      { label: "Bank Name", value: method.bank_name, required: true },
-      { label: "A/C Holder", value: method.account_holder, required: true },
-      { label: "A/C Number", value: method.value, required: true },
-      { label: "Branch", value: method.branch_name },
-      { label: "Routing Number", value: method.routing_number },
-      { label: "SWIFT Code", value: method.swift_code },
-    ].filter((f) => (f.value ?? "").toString().trim() !== "");
-
+  if (isBank) {
+    const rows = bankRows(method);
     return (
       <div className="rounded-2xl bg-secondary/60 p-4 text-secondary-foreground">
-        <div className="flex items-start gap-3">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={iconStyle}>
-            {FINANCIAL_ICON_FILES[method.type] ? (
-              <BrandIcon file={FINANCIAL_ICON_FILES[method.type]} alt={typeLabel} />
-            ) : (
-              <Wallet className="h-4 w-4" />
-            )}
-          </div>
+        <div className="flex items-center gap-3">
+          <PaymentIcon type={method.type} bankName={method.bank_name} style={iconStyle} />
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <div className="truncate font-semibold">{label}</div>
-              <div className="text-xs text-muted-foreground">{typeLabel}</div>
-            </div>
-            <div className="mt-2 space-y-1.5">
-              {fields.map((f) => (
-                <CopyableField
-                  key={f.label}
-                  label={f.label}
-                  value={String(f.value)}
-                  copyable={copyable}
-                />
-              ))}
-            </div>
-            {method.note && <div className="mt-2 text-xs text-muted-foreground">{method.note}</div>}
+            <div className="truncate font-semibold">{label}</div>
+            <div className="text-xs text-muted-foreground">{typeLabel}</div>
           </div>
         </div>
+        <div className="mt-3 space-y-1.5">
+          {rows.map((row) => (
+            <CopyableField key={row.label} {...row} copyable={copyable} />
+          ))}
+        </div>
+        {method.note && <div className="mt-2 text-xs text-muted-foreground">{method.note}</div>}
+        {copyable && (
+          <button
+            type="button"
+            onClick={() => {
+              const text = rows.map((row) => `${row.label}: ${row.value}`).join("\n");
+              navigator.clipboard.writeText(text);
+              toast.success("Bank details copied");
+            }}
+            className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-card text-sm font-semibold text-card-foreground"
+          >
+            <Copy className="h-4 w-4" /> Copy all details
+          </button>
+        )}
       </div>
     );
   }
 
   const inner = (
     <div className="flex items-start gap-3">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={iconStyle}>
-        {FINANCIAL_ICON_FILES[method.type] ? (
-          <BrandIcon file={FINANCIAL_ICON_FILES[method.type]} alt={typeLabel} />
-        ) : (
-          <Wallet className="h-4 w-4" />
-        )}
-      </div>
+      <PaymentIcon type={method.type} style={iconStyle} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <div className="truncate font-semibold">{label}</div>
-          <div className="text-xs text-muted-foreground">{typeLabel}</div>
+          {label !== typeLabel && <div className="text-xs text-muted-foreground">{typeLabel}</div>}
         </div>
         <div className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="truncate font-mono">{method.value}</span>
+          <span className={`truncate ${method.type === "wise" && href ? "" : "font-mono"}`}>
+            {method.type === "wise" && href ? "Pay with Wise" : method.value}
+          </span>
           {copyable && (
             <button
               onClick={(e) => {
@@ -1125,6 +1079,9 @@ function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.C
             </button>
           )}
         </div>
+        {method.type === "wise" && method.account_holder?.trim() && (
+          <div className="mt-1 text-xs text-muted-foreground">Name: {method.account_holder}</div>
+        )}
         {method.note && <div className="mt-1 text-xs text-muted-foreground">{method.note}</div>}
       </div>
     </div>

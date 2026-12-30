@@ -90,12 +90,14 @@ export function MyTapCardMark({ className }: { className?: string }) {
         strokeLinejoin="round"
       />
       <path
+        className="nfc-wave"
         d="M47.5 14.2C50.2 14.2 52.3 16.3 52.3 19"
         stroke={`url(#${id}-nfc)`}
         strokeWidth="3.2"
         strokeLinecap="round"
       />
       <path
+        className="nfc-wave nfc-wave-outer"
         d="M47.5 8.8C53.2 8.8 57.8 13.4 57.8 19"
         stroke={`url(#${id}-nfc)`}
         strokeWidth="3.2"

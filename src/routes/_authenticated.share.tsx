@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -311,7 +312,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
     toast.success("Assets pack downloaded");
   }
 
-  if (loading) return <div className="text-muted-foreground">Loading…</div>;
+  if (loading) return <PageLoader />;
 
   return (
     <div className="space-y-6">
