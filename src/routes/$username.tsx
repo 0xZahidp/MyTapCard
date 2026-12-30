@@ -127,7 +127,8 @@ export const Route = createFileRoute("/$username")({
               url: canonicalUrl,
               sameAs: socialLinks.length > 0 ? socialLinks : undefined,
             },
-          }),
+            // User text must not be able to close this script tag and run code
+          }).replace(/</g, "\\u003c"),
         },
       ],
     };

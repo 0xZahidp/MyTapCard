@@ -136,13 +136,11 @@ environment variables are needed.
 
 ## Found on the way, not changed
 
-1. **Security, fix soon:** text from a user's bio or name goes into a script tag on their public
-   card without escaping. A bio with `</script>` in it could run code for visitors.
-2. **Privacy:** the storage bucket with payment receipts (`payment-proofs`) is public. Anyone with
+1. **Privacy:** the storage bucket with payment receipts (`payment-proofs`) is public. Anyone with
    a file's link can open it.
-3. The business card studio and the README print `mytapcard.space/@username`, but that address shows
+2. The business card studio and the README print `mytapcard.space/@username`, but that address shows
    "Profile not found". Only `mytapcard.space/username` works.
-4. The generated route list mentioned a trial reminder job (`/api/cron/trial-reminders`), but its
+3. The generated route list mentioned a trial reminder job (`/api/cron/trial-reminders`), but its
    file was never in the repository. If you have it at home, add it as
    `src/routes/api.cron.trial-reminders.ts`.
-5. `npm ci` reports 29 known vulnerabilities in packages (2 critical, 11 high).
+4. `npm ci` reports 29 known vulnerabilities in packages (2 critical, 11 high).
