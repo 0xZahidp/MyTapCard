@@ -14,6 +14,7 @@ import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { moveItem } from "@/lib/reorder";
 import { savePositions, type MixedItem } from "@/lib/reorder-mixed";
 import { restoreItem } from "@/lib/restore-item";
+import { showUndo } from "@/lib/undo-toast";
 import { CardEditor, type CardRow } from "@/components/cards/card-editor";
 import { LinkAnalytics } from "@/components/analytics/link-analytics";
 import { LinkEditor } from "@/components/links/link-editor";
@@ -94,9 +95,11 @@ function LinksPage() {
 
   async function addGroup() {
     if (!user) return;
-    const { error } = await supabase
-      .from("link_groups")
-      .insert({ user_id: user.id, title: "New group", position: groups.length });
+    const { error } = await supabase.from("link_groups").insert({
+      user_id: user.id,
+      title: "New group",
+      position: Math.max(-1, ...groups.map((g) => g.position)) + 1,
+    });
     if (error) toast.error(error.message);
     else reload();
   }
@@ -207,10 +210,17 @@ function LinksPage() {
       .eq("id", id);
     if (error) toast.error(error.message);
   }
-  async function deleteGroup(id: string) {
-    if (!confirm("Delete this group and its links?")) return;
-    await supabase.from("link_groups").delete().eq("id", id);
-    reload();
+  function deleteGroup(id: string) {
+    if (!confirm("Delete this group with its links and text cards? This can't be undone.")) return;
+    saving.current = saving.current.then(async () => {
+      // The database removes the links by itself, but not the cards. They go first, so that
+      // none are left behind where nobody can see them.
+      const cardsResult = await supabase.from("link_cards").delete().eq("group_id", id);
+      const error =
+        cardsResult.error ?? (await supabase.from("link_groups").delete().eq("id", id)).error;
+      if (error) toast.error(`Couldn't delete the group: ${error.message}`);
+      await reload();
+    });
   }
   /** Hides the row right away, deletes it, then offers to bring it back. */
   function deleteItem(table: MixedItem["table"], row: LinkRow | CardRow) {
@@ -230,30 +240,15 @@ function LinksPage() {
         await reload();
         return;
       }
-      showUndo(0);
+      showUndo(name, () => {
+        const restored = saving.current.then(() => restoreItem({ table, row, index }));
+        saving.current = restored.then(() => undefined);
+        return restored.then(({ error, groupGone }) => {
+          if (!error) window.dispatchEvent(new Event(LINKS_CHANGED));
+          return { error, note: groupGone ? "outside its deleted group" : undefined };
+        });
+      });
     });
-
-    function showUndo(attempt: number) {
-      toast(attempt ? `${name} not restored yet` : `${name} deleted`, {
-        duration: 8000,
-        action: { label: attempt ? "Try again" : "Undo", onClick: () => undo(attempt) },
-        actionButtonStyle: { height: 36, padding: "0 16px", fontSize: 14 },
-      });
-    }
-    function undo(attempt: number) {
-      saving.current = saving.current.then(async () => {
-        const { error, groupGone } = await restoreItem({ table, row, index });
-        if (error) {
-          toast.error(`Couldn't bring it back: ${error}`);
-          showUndo(attempt + 1);
-          return;
-        }
-        toast.success(
-          groupGone ? `${name} restored, outside its deleted group` : `${name} restored`,
-        );
-        window.dispatchEvent(new Event(LINKS_CHANGED));
-      });
-    }
   }
 
   // Links and cards of one group (or none), in the order people see them
