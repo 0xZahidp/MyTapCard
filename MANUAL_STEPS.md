@@ -65,8 +65,10 @@ take Pro away on the same page.
 ## 3. Check the site
 
 - [ ] Tap **বাংলা** in the menu and go through the pages once: you know better than I do what sounds
-      natural. The words are in `src/lib/dashboard-bn.ts` (signed-in pages), `src/lib/text.ts`
-      (card and sign-in) and `src/lib/email.server.ts` (emails)
+      natural. The words are in `src/lib/home-bn.ts` (home page), `src/lib/dashboard-bn.ts`
+      (signed-in pages), `src/lib/text.ts` (card and sign-in) and `src/lib/email.server.ts` (emails)
+- [ ] Sign up with a second email address and follow the guide: name and link, photo, WhatsApp number,
+      share. Then open the card on your phone and tap WhatsApp
 - [ ] With Pro: tap your photo or name at the top, choose **New card**, give it a username and open it
 - [ ] Send your card link to yourself on WhatsApp. The preview should show your photo, name and job
       title. WhatsApp and Facebook remember old previews for a while. For Facebook, press **Scrape
@@ -131,8 +133,7 @@ The logos belong to the banks. They are only there to show which bank an account
 
 ## Good to know
 
-- **Language:** everything is in English and Bangla, except the home page and the Admin page. Those
-  are in English. People see the language of their phone first, and the switch remembers their choice.
+- **Language:** everything is in English and Bangla, except the Admin page. That one is in English. People see the language of their phone first, and the switch remembers their choice.
   The emails use the same language. The printed business card (PDF) stays in English.
 - **More than one card:** up to 5 for each account, with Pro. When Pro ends, the extra cards are hidden
   but not deleted, and they come back with Pro. The Admin page shows one row for each person.

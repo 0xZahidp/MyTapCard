@@ -23,8 +23,9 @@ export const detectLanguage = createIsomorphicFn()
   })
   .client(() => pickLanguage(document.cookie, navigator.language));
 
-/** Everything except the home page and the admin page. */
+/** Everything except the admin page. */
 export const isTranslated = (routeId: string | undefined) =>
+  routeId === "/" ||
   routeId === "/$username" ||
   !!routeId?.startsWith("/auth/") ||
   (!!routeId?.startsWith("/_authenticated/") && routeId !== "/_authenticated/admin");

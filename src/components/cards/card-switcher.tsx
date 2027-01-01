@@ -85,7 +85,7 @@ export function CardSwitcher({
     setDialogOpen(false);
     selectCard(data);
     toast.success(tr("Card created. Pick a username for it."));
-    void navigate({ to: "/profile" });
+    void navigate({ to: "/dashboard" });
   }
 
   return (

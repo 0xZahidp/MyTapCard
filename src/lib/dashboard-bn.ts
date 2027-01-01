@@ -226,52 +226,6 @@ export const DASHBOARD_BN: Record<string, string> = {
   "NFC tap": "NFC ট্যাপ",
   Social: "সোশ্যাল",
 
-  // Guide
-  "Step 1 of 4": "৪টির ১ নম্বর ধাপ",
-  "Step 2 of 4": "৪টির ২ নম্বর ধাপ",
-  "Step 3 of 4": "৪টির ৩ নম্বর ধাপ",
-  "Step 4 of 4": "৪টির ৪ নম্বর ধাপ",
-  "Welcome to MyTapCard!": "MyTapCard-এ স্বাগতম!",
-  "Your digital identity, shared in a single tap.": "এক ট্যাপেই আপনার ডিজিটাল পরিচয় শেয়ার করুন।",
-  "MyTapCard replaces outdated paper business cards with a modern, interactive digital profile that lives at your custom web link.":
-    "কাগজের ভিজিটিং কার্ডের বদলে MyTapCard দেয় নিজের লিংকে একটি আধুনিক ডিজিটাল প্রোফাইল।",
-  "One Link for Everything:": "সবকিছুর জন্য একটি লিংক:",
-  "Share your contact info, social accounts, work portfolio, and payment methods all in one place.":
-    "ফোন নম্বর, সোশ্যাল অ্যাকাউন্ট, কাজের নমুনা ও পেমেন্ট মাধ্যম, সব এক জায়গায়।",
-  "Personalize Your Card": "কার্ডটি নিজের মতো সাজান",
-  "Make your digital card unmistakably yours.": "দেখলেই যেন বোঝা যায় কার্ডটি আপনার।",
-  "Start by choosing your own username, adding your name and uploading a photo.":
-    "শুরুতে নিজের ইউজারনেম বেছে নিন, নাম লিখুন ও ছবি দিন।",
-  "Built-in Photo Cropper:": "ছবি কাটার সুবিধা:",
-  "Rotate, zoom, and frame your photo with ease.": "সহজেই ছবি ঘোরান, জুম করুন ও মাপমতো কাটুন।",
-  "Custom Bio:": "নিজের বায়ো:",
-  "Make words bold or add a list to show what you do.":
-    "লেখা বোল্ড করে বা তালিকা দিয়ে জানান আপনি কী করেন।",
-  "Edit Profile": "প্রোফাইল এডিট করুন",
-  "Add Links & Payments": "লিংক ও পেমেন্ট যোগ করুন",
-  "Connect all your channels in seconds.": "কয়েক সেকেন্ডেই সব যোগ করুন।",
-  "Add your profiles, phone and website. Most get their own icon.":
-    "প্রোফাইল, ফোন ও ওয়েবসাইট যোগ করুন। বেশিরভাগের নিজস্ব আইকন আছে।",
-  "Social & Contact:": "সোশ্যাল ও যোগাযোগ:",
-  "WhatsApp, LinkedIn, Instagram, GitHub, Telegram, Email & Phone.":
-    "WhatsApp, LinkedIn, Instagram, GitHub, Telegram, ইমেইল ও ফোন।",
-  "Payments & Crypto:": "পেমেন্ট ও ক্রিপ্টো:",
-  "bKash, Nagad, Stripe, PayPal, Bitcoin, Ethereum, USDT.":
-    "bKash, Nagad, Stripe, PayPal, Bitcoin, Ethereum, USDT।",
-  "Add Links": "লিংক যোগ করুন",
-  "Tap, Scan & Share!": "ট্যাপ, স্ক্যান, শেয়ার!",
-  "You're ready to share your identity anywhere.": "এখন যেকোনো জায়গায় কার্ড শেয়ার করতে পারবেন।",
-  "Sharing your card takes just a second:": "কার্ড শেয়ার করতে এক সেকেন্ডই যথেষ্ট:",
-  "NFC Tap:": "NFC ট্যাপ:",
-  "Hold your card near an iPhone (top) or Android (center) for instant 1-tap open.":
-    "iPhone-এর ওপরের দিকে বা Android-এর মাঝখানে কার্ডটি ধরলেই খুলে যাবে।",
-  "Quick QR:": "QR কোড:",
-  "Open the QR code from your dashboard. People scan it with their camera, no app needed.":
-    "ড্যাশবোর্ড থেকে QR কোড খুলুন। ক্যামেরা দিয়েই স্ক্যান করা যায়, অ্যাপ লাগে না।",
-  "Go to step {number}": "{number} নম্বর ধাপে যান",
-  "Skip tour": "বাদ দিন",
-  "Get Started": "শুরু করুন",
-
   // Profile
   "Saved, except job title and company. Those aren't available yet.":
     "পদবি ও কোম্পানি ছাড়া বাকি সব সেভ হয়েছে। ওই দুটি এখনও চালু হয়নি।",
@@ -885,4 +839,39 @@ export const DASHBOARD_BN: Record<string, string> = {
   "Paste Binance Pay Order / Transaction ID": "Binance Pay Order / Transaction ID পেস্ট করুন",
   "Verifying…": "যাচাই হচ্ছে…",
   "Verify Payment": "পেমেন্ট যাচাই করুন",
+
+  // Guide for the first card
+  Continue: "এগিয়ে যান",
+  "Let's make your card": "চলুন, আপনার কার্ড বানাই",
+  "It takes about a minute. You can change everything later.":
+    "এক মিনিটের মতো লাগবে। পরে সবই বদলাতে পারবেন।",
+  "Add a face to it": "নিজের ছবি দিন",
+  "People trust a card with a photo more.": "ছবি থাকলে মানুষ কার্ডে বেশি ভরসা পান।",
+  "How do people reach you?": "মানুষ আপনাকে কীভাবে পাবেন?",
+  "One tap on your card opens a WhatsApp chat with you.":
+    "কার্ডে এক ট্যাপেই আপনার সঙ্গে WhatsApp চ্যাট খুলবে।",
+  "Your card is ready": "আপনার কার্ড তৈরি",
+  "Send it to one person now, and see how it looks.": "এখনই একজনকে পাঠান, আর নিজেও দেখে নিন।",
+  "Step {number} of {total}": "{total}টির মধ্যে ধাপ {number}",
+  "The link to your card": "আপনার কার্ডের লিংক",
+  "You can change your link on the Profile page.": "লিংক বদলাতে চাইলে প্রোফাইল পেজে যান।",
+  "English letters, numbers and _ only. At least 5.": "শুধু ইংরেজি অক্ষর, সংখ্যা আর _। অন্তত ৫টি।",
+  "Use at least 5 characters": "অন্তত ৫টি অক্ষর দিন",
+  "Write your name": "আপনার নাম লিখুন",
+  "Could not save. Try again.": "সেভ হয়নি। আবার চেষ্টা করুন।",
+  "Check the number": "নম্বরটি আবার দেখুন",
+  "Choose a photo": "ছবি বেছে নিন",
+  "What do you do?": "আপনি কী করেন?",
+  "For example: Shop owner, Teacher, Designer": "যেমন: দোকানের মালিক, শিক্ষক, ডিজাইনার",
+  "Skip for now": "এখন থাক",
+  "Your WhatsApp number": "আপনার WhatsApp নম্বর",
+  "People can call this number too": "এই নম্বরে কলও করা যাবে",
+  "Everyone who opens your card can see this number.":
+    "যিনি আপনার কার্ড খুলবেন, তিনিই এই নম্বর দেখতে পাবেন।",
+  "Add to my card": "আমার কার্ডে যোগ করুন",
+  "Here is my digital card: {link}": "এই আমার ডিজিটাল কার্ড: {link}",
+  "QR code of your card": "আপনার কার্ডের QR কোড",
+  "Send on WhatsApp": "WhatsApp-এ পাঠান",
+  "See my card": "আমার কার্ড দেখি",
+  "Make my card": "আমার কার্ড বানাই",
 };

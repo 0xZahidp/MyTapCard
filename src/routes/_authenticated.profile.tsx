@@ -34,7 +34,8 @@ import {
   Phone,
 } from "lucide-react";
 import { ConfirmDialog, type Confirmation } from "@/components/admin/confirm-dialog";
-import { compressImage } from "@/lib/image";
+import { getPhotoError, saveAvatar } from "@/lib/avatar";
+import { getProfileSaveError, getUsernameError } from "@/lib/username";
 import { ImageCropDialog } from "@/components/image-crop-dialog";
 import {
   Select,
@@ -49,8 +50,6 @@ export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({ meta: [{ title: "Profile — MyTapCard" }] }),
   component: ProfilePage,
 });
-
-const USERNAME_RE = /^[a-zA-Z0-9_]+$/;
 
 const PHONE_COUNTRIES = [
   { code: "+880", label: "BD +880" },
@@ -258,12 +257,9 @@ function ProfilePage() {
 
   function handleFileSelected(file: File) {
     if (!profile) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error(tr("Please choose an image"));
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error(tr("Image is too large (max 10MB)"));
+    const problem = getPhotoError(file);
+    if (problem) {
+      toast.error(tr(problem));
       return;
     }
     const url = URL.createObjectURL(file);
@@ -283,26 +279,8 @@ function ProfilePage() {
     if (!user || !profile) return;
     setUploading(true);
     try {
-      const blob = await compressImage(croppedBlob, {
-        maxSize: 512,
-        quality: 0.85,
-        mime: "image/webp",
-      });
-      const path = `${user.id}/avatar-${Date.now()}.webp`;
-      const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, {
-        contentType: "image/webp",
-        upsert: true,
-        cacheControl: "3600",
-      });
-      if (upErr) throw upErr;
-      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-      const url = data.publicUrl;
+      const url = await saveAvatar(user.id, cardId, croppedBlob);
       setProfile({ ...profile, avatar_url: url });
-      const { error } = await supabase
-        .from("profiles")
-        .update({ avatar_url: url })
-        .eq("id", cardId);
-      if (error) throw error;
       setSavedProfile((current) => (current ? { ...current, avatar_url: url } : current));
       void reloadCards();
       toast.success(tr("Photo updated"));
@@ -800,23 +778,3 @@ function ProfilePage() {
 }
 
 const THEME_NAMES = { system: "System", light: "Light", dark: "Dark" } as const;
-
-function getUsernameError(username: string, isPro: boolean) {
-  if (!username) return "Username is required";
-  if (!USERNAME_RE.test(username)) return "Use only letters, numbers, and underscores";
-  if (username.length > 30) return "Username must be 30 characters or fewer";
-  const minLength = isPro ? 3 : 5;
-  if (username.length < minLength) {
-    return isPro
-      ? "Username must be at least 3 characters"
-      : "Free usernames need 5 characters; Pro supports 3";
-  }
-  return null;
-}
-
-function getProfileSaveError(error: { code?: string; message: string }) {
-  if (error.code === "23505" || /duplicate|unique/i.test(error.message)) {
-    return "That username is already taken. Try another one.";
-  }
-  return error.message;
-}
