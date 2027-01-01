@@ -69,6 +69,11 @@ take Pro away on the same page.
       (signed-in pages), `src/lib/text.ts` (card and sign-in) and `src/lib/email.server.ts` (emails)
 - [ ] Sign up with a second email address and follow the guide: name and link, photo, WhatsApp number,
       share. Then open the card on your phone and tap WhatsApp
+- [ ] On an Android phone with NFC, in Chrome: open **Share**, scroll down, tap **Write to a tag** and hold
+      an empty tag against the phone. Then tap the tag: your card should open. This was only tested with
+      a pretend tag
+- [ ] On your phone: **Settings** → **Install the app**. Open it from the home screen. On Android, hold
+      the icon and choose **Show my QR code**
 - [ ] With Pro: tap your photo or name at the top, choose **New card**, give it a username and open it
 - [ ] Send your card link to yourself on WhatsApp. The preview should show your photo, name and job
       title. WhatsApp and Facebook remember old previews for a while. For Facebook, press **Scrape

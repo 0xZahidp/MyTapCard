@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 
 import { withSource } from "@/lib/visit-source";
+import { canWriteNfc, NfcWriter } from "@/components/share/nfc-writer";
 import { BusinessCardStudio } from "@/components/cards/business-card-studio";
 import { useTr } from "@/hooks/use-tr";
 
@@ -65,6 +66,8 @@ function SharePage() {
   const [qr, setQr] = useState<string>("");
   const [cardSize, setCardSize] = useState<CardSize>("business");
   const [loading, setLoading] = useState(true);
+  const [nfcPhone, setNfcPhone] = useState(false);
+  useEffect(() => setNfcPhone(canWriteNfc()), []);
 
   useEffect(() => {
     Promise.all([
@@ -106,7 +109,9 @@ function SharePage() {
     });
   }, [user, cardId]);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const pageOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  // Codes and tags last for years, so they never get the old domain
+  const origin = pageOrigin.endsWith("mytapcard.online") ? "https://mytapcard.space" : pageOrigin;
   const baseUrl = username ? `${origin}/${username}` : null;
   const shareUrl = useMemo(() => {
     if (!baseUrl) return null;
@@ -287,11 +292,12 @@ Visibility: ${visibility === "both" ? "Links + Financial" : visibility === "link
 WHAT YOU NEED
 - An NFC tag (NTAG213 / NTAG215 / NTAG216 — most cards & stickers use these)
 - An Android phone, OR an iPhone XS or newer (iOS reads NFC natively)
-- A free NFC writer app:
+- Android with Chrome: nothing else. Open the Share page on your phone and tap "Write to a tag"
+- Otherwise a free NFC writer app:
     Android: "NFC Tools" by wakdev
     iOS:     "NFC Tools" by wakdev (App Store)
 
-WRITE YOUR URL TO THE TAG
+WRITE YOUR URL TO THE TAG WITH NFC TOOLS
 1. Open NFC Tools.
 2. Tap "Write" → "Add a record" → "URL / URI".
 3. Paste this URL exactly:
@@ -527,51 +533,65 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                 </p>
               </div>
             </div>
-            <ol className="space-y-3 text-sm">
-              <Step n={1} title={tr("Get an NFC tag")}>
+            {nfcPhone && nfcUrl ? (
+              <NfcWriter url={nfcUrl} />
+            ) : (
+              <p className="rounded-2xl bg-secondary/60 p-3 text-sm">
                 {tr(
-                  "NTAG213, NTAG215, or NTAG216 work with all phones. Cards, stickers, and keyrings all work the same way.",
+                  "Do you have an Android phone with NFC? Open this page there in Chrome, and it writes the tag for you.",
                 )}
-              </Step>
-              <Step n={2} title={tr("Install a free NFC writer app")}>
-                <span className="block text-muted-foreground">
+              </p>
+            )}
+            <details open={!nfcPhone} className="group mt-4">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
+                {tr("With another app (also for iPhone)")}
+              </summary>
+              <ol className="mt-2 space-y-3 text-sm">
+                <Step n={1} title={tr("Get an NFC tag")}>
                   {tr(
-                    "NFC Tools by wakdev, from the Play Store or the App Store (iPhone XS or newer).",
+                    "NTAG213, NTAG215, or NTAG216 work with all phones. Cards, stickers, and keyrings all work the same way.",
                   )}
-                </span>
-              </Step>
-              <Step n={3} title={tr("Write your URL")}>
-                {tr(
-                  "Open NFC Tools → Write → Add record → URL / URI. Paste this link and hold your tag against the back of your phone.",
-                )}
-                <span className="mt-2 flex items-center gap-2 rounded-xl bg-secondary/60 p-2 pl-3">
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
-                    {nfcUrl}
+                </Step>
+                <Step n={2} title={tr("Install a free NFC writer app")}>
+                  <span className="block text-muted-foreground">
+                    {tr(
+                      "NFC Tools by wakdev, from the Play Store or the App Store (iPhone XS or newer).",
+                    )}
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      navigator.clipboard.writeText(nfcUrl!);
-                      toast.success(tr("NFC link copied"));
-                    }}
-                  >
-                    <Copy className="h-4 w-4" /> {tr("Copy")}
-                  </Button>
-                </span>
-              </Step>
-              <Step n={4} title={tr("(Optional) Lock the tag")}>
-                {tr(
-                  "In NFC Tools, choose Lock tag. After that nobody can change the link, not even you.",
-                )}
-              </Step>
-              <Step n={5} title={tr("Test it")}>
-                <span className="inline-flex items-center gap-1">
-                  <Smartphone className="h-3.5 w-3.5" />{" "}
-                  {tr("Hold a phone near the tag — your profile opens instantly.")}
-                </span>
-              </Step>
-            </ol>
+                </Step>
+                <Step n={3} title={tr("Write your URL")}>
+                  {tr(
+                    "Open NFC Tools → Write → Add record → URL / URI. Paste this link and hold your tag against the back of your phone.",
+                  )}
+                  <span className="mt-2 flex items-center gap-2 rounded-xl bg-secondary/60 p-2 pl-3">
+                    <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
+                      {nfcUrl}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        navigator.clipboard.writeText(nfcUrl!);
+                        toast.success(tr("NFC link copied"));
+                      }}
+                    >
+                      <Copy className="h-4 w-4" /> {tr("Copy")}
+                    </Button>
+                  </span>
+                </Step>
+                <Step n={4} title={tr("(Optional) Lock the tag")}>
+                  {tr(
+                    "In NFC Tools, choose Lock tag. After that nobody can change the link, not even you.",
+                  )}
+                </Step>
+                <Step n={5} title={tr("Test it")}>
+                  <span className="inline-flex items-center gap-1">
+                    <Smartphone className="h-3.5 w-3.5" />{" "}
+                    {tr("Hold a phone near the tag — your profile opens instantly.")}
+                  </span>
+                </Step>
+              </ol>
+            </details>
           </motion.section>
         </>
       )}

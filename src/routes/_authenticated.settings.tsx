@@ -21,6 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { InstallApp } from "@/components/install-app";
 import { LanguageAndEmails } from "@/components/settings/language-and-emails";
 import { getOAuthRedirectUrl } from "@/lib/oauth";
 import { useTr } from "@/hooks/use-tr";
@@ -287,6 +288,8 @@ function SettingsPage() {
       </section>
 
       {user && <LanguageAndEmails userId={user.id} />}
+
+      <InstallApp />
 
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="flex items-center gap-2 text-lg font-semibold">

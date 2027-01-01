@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { FirstCardGuide } from "@/components/first-card-guide";
+import { InstallApp } from "@/components/install-app";
 import {
   AlertTriangle,
   ArrowRight,
@@ -172,6 +173,11 @@ function DashboardPage() {
   }, [needsGuide, guideKey]);
 
   const publicUrl = profile?.username ? `${window.location.origin}/${profile.username}` : null;
+
+  // "Show my QR code" on the icon of the installed app
+  useEffect(() => {
+    if (publicUrl && new URLSearchParams(window.location.search).has("qr")) setQrOpen(true);
+  }, [publicUrl]);
 
   // Generate QR code for quick modal
   useEffect(() => {
@@ -335,6 +341,8 @@ function DashboardPage() {
           onGuide={setGuide}
         />
       )}
+
+      {publicUrl && <InstallApp banner />}
 
       {/* Domain Migration Warning */}
       {isMainCard && !domainNoticeDismissed && Date.now() < Date.parse("2027-01-22T00:00:00Z") && (

@@ -15,6 +15,7 @@ import { detectLanguage, isTranslated, LanguageProvider } from "@/hooks/use-lang
 import { ThemeProvider } from "@/hooks/use-theme";
 
 import { APP_FONTS_HREF } from "@/lib/fonts";
+import { INSTALL_SCRIPT } from "@/lib/install";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -100,7 +101,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "MyTapCard" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      // "black-translucent" would put white clock text on top of our white header
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "format-detection", content: "telephone=no" },
 
       // Open Graph
@@ -140,6 +142,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "icon", href: "/favicon.ico" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "stylesheet", href: appCss },
       { rel: "canonical", href: "https://mytapcard.space/" },
@@ -151,6 +154,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     scripts: [
+      { children: INSTALL_SCRIPT },
       {
         type: "application/ld+json",
         children: JSON.stringify({
