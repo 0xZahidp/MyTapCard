@@ -1,3 +1,5 @@
+import type { Text } from "@/lib/text";
+
 /** Payment types someone can add, in the order they are offered. */
 export const PAYMENT_GROUPS = [
   {
@@ -90,40 +92,40 @@ export interface Bank {
 
 export const BD_BANKS: Bank[] = [
   { name: "AB Bank", short: "AB", logo: "ab.svg" },
-  { name: "Agrani Bank", short: "ABL" },
+  { name: "Agrani Bank", short: "ABL", logo: "agrani.png" },
   { name: "Al-Arafah Islami Bank", short: "AIB", logo: "al-arafah.png" },
   { name: "Bangladesh Krishi Bank", short: "BKB" },
   { name: "Bank Asia", short: "BA", logo: "bank-asia.svg" },
   { name: "BASIC Bank", short: "BASIC" },
-  { name: "BRAC Bank", short: "BRAC" },
-  { name: "City Bank", short: "CITY" },
-  { name: "Dhaka Bank", short: "DBL" },
+  { name: "BRAC Bank", short: "BRAC", logo: "brac.svg" },
+  { name: "City Bank", short: "CITY", logo: "city.png" },
+  { name: "Dhaka Bank", short: "DBL", logo: "dhaka.png" },
   { name: "Dutch-Bangla Bank", short: "DBBL", logo: "dutch-bangla.svg" },
   { name: "Eastern Bank", short: "EBL", logo: "eastern.svg" },
-  { name: "HSBC Bangladesh", short: "HSBC" },
+  { name: "HSBC Bangladesh", short: "HSBC", logo: "hsbc.svg" },
   { name: "IFIC Bank", short: "IFIC" },
-  { name: "Islami Bank Bangladesh", short: "IBBL" },
-  { name: "Jamuna Bank", short: "JBL" },
-  { name: "Janata Bank", short: "JB" },
+  { name: "Islami Bank Bangladesh", short: "IBBL", logo: "islami.png" },
+  { name: "Jamuna Bank", short: "JBL", logo: "jamuna.svg" },
+  { name: "Janata Bank", short: "JB", logo: "janata.png" },
   { name: "Mercantile Bank", short: "MBL" },
-  { name: "Midland Bank", short: "MDB" },
+  { name: "Midland Bank", short: "MDB", logo: "midland.png" },
   { name: "Mutual Trust Bank", short: "MTB", logo: "mutual-trust.png" },
   { name: "National Bank", short: "NBL" },
-  { name: "NCC Bank", short: "NCC" },
+  { name: "NCC Bank", short: "NCC", logo: "ncc.png" },
   { name: "NRBC Bank", short: "NRBC" },
-  { name: "ONE Bank", short: "ONE" },
-  { name: "Premier Bank", short: "PBL" },
-  { name: "Prime Bank", short: "PRIME" },
+  { name: "ONE Bank", short: "ONE", logo: "one.png" },
+  { name: "Premier Bank", short: "PBL", logo: "premier.png" },
+  { name: "Prime Bank", short: "PRIME", logo: "prime.png" },
   { name: "Pubali Bank", short: "PUBALI" },
   { name: "Rupali Bank", short: "RBL" },
   { name: "Sammilito Islami Bank", short: "SIB" },
   { name: "Shahjalal Islami Bank", short: "SJIBL" },
   { name: "Sonali Bank", short: "SBL", logo: "sonali.svg" },
-  { name: "Southeast Bank", short: "SEBL" },
-  { name: "Standard Bank", short: "STBL" },
-  { name: "Standard Chartered Bangladesh", short: "SCB" },
-  { name: "Trust Bank", short: "TBL" },
-  { name: "United Commercial Bank", short: "UCB" },
+  { name: "Southeast Bank", short: "SEBL", logo: "southeast.png" },
+  { name: "Standard Bank", short: "STBL", logo: "standard.svg" },
+  { name: "Standard Chartered Bangladesh", short: "SCB", logo: "sc.png" },
+  { name: "Trust Bank", short: "TBL", logo: "trust.svg" },
+  { name: "United Commercial Bank", short: "UCB", logo: "ucb.png" },
   { name: "Uttara Bank", short: "UBL" },
 ];
 
@@ -210,15 +212,15 @@ export function wiseLink(value: string): string | null {
 }
 
 /** The filled-in rows of a bank account, for the card and for "Copy all". */
-export function bankRows(method: PaymentDetails) {
+export function bankRows(method: PaymentDetails, t: Text) {
   const bangladesh = method.type === "bank_bd";
   return [
-    { label: "Bank", value: method.bank_name },
-    { label: "Account holder", value: method.account_holder },
-    { label: bangladesh ? "Account number" : "IBAN / account number", value: method.value },
-    { label: "Branch", value: method.branch_name },
-    { label: "Routing number", value: method.routing_number },
-    { label: "SWIFT / BIC", value: method.swift_code },
+    { label: t.bank, value: method.bank_name },
+    { label: t.accountHolder, value: method.account_holder },
+    { label: bangladesh ? t.accountNumber : t.ibanNumber, value: method.value },
+    { label: t.branch, value: method.branch_name },
+    { label: t.routingNumber, value: method.routing_number },
+    { label: t.swift, value: method.swift_code },
   ]
     .map((row) => ({ label: row.label, value: (row.value ?? "").trim() }))
     .filter((row) => row.value);

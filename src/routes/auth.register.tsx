@@ -5,28 +5,32 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
+import { useText } from "@/hooks/use-language";
+import { AuthLink, AuthShell, WithEmail } from "@/components/auth/auth-shell";
 import {
   AuthField,
   friendlyAuthError,
   GoogleButton,
   SubmitButton,
 } from "@/components/auth/auth-fields";
+import type { Text } from "@/lib/text";
 
 export const Route = createFileRoute("/auth/register")({
   head: () => ({ meta: [{ title: "Create your MyTapCard" }] }),
   component: RegisterPage,
 });
 
-const schema = z.object({
-  name: z.string().trim().min(1, "Add your name").max(80, "Use 80 characters or fewer"),
-  email: z.string().trim().email("Enter a valid email"),
-  password: z.string().min(6, "Use at least 6 characters").max(72, "Use 72 characters or fewer"),
-});
+const schema = (t: Text) =>
+  z.object({
+    name: z.string().trim().min(1, t.addName).max(80, t.nameTooLong),
+    email: z.string().trim().email(t.invalidEmail),
+    password: z.string().min(6, t.passwordTooShort).max(72, t.passwordTooLong),
+  });
 
 type Errors = { name?: string; email?: string; password?: string };
 
 function RegisterPage() {
+  const t = useText();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,7 +40,7 @@ function RegisterPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = schema.safeParse({ name, email, password });
+    const parsed = schema(t).safeParse({ name, email, password });
     if (!parsed.success) {
       const fields = parsed.error.flatten().fieldErrors;
       setErrors({
@@ -59,11 +63,11 @@ function RegisterPage() {
     });
     setLoading(false);
     if (error) {
-      setErrors({ email: friendlyAuthError(error.message) });
+      setErrors({ email: friendlyAuthError(error.message, t) });
       return;
     }
     if (data.session) {
-      toast.success("Account created — enjoy your 14-day Pro trial!");
+      toast.success(t.accountCreated);
       window.location.assign("/dashboard");
     } else {
       setSentTo(parsed.data.email);
@@ -79,29 +83,27 @@ function RegisterPage() {
       options: { emailRedirectTo: `${window.location.origin}/dashboard` },
     });
     setLoading(false);
-    if (error) toast.error(friendlyAuthError(error.message));
-    else toast.success("Email sent again");
+    if (error) toast.error(friendlyAuthError(error.message, t));
+    else toast.success(t.sentAgain);
   }
 
   if (sentTo) {
     return (
       <AuthShell
-        title="Check your email"
-        subtitle="One last step to open your account."
+        title={t.checkEmail}
+        subtitle={t.oneLastStep}
         footer={
           <>
-            Already confirmed? <AuthLink to="/auth/login">Sign in</AuthLink>
+            {t.alreadyConfirmed} <AuthLink to="/auth/login">{t.signIn}</AuthLink>
           </>
         }
       >
         <div className="rounded-2xl bg-secondary/60 p-5">
           <MailCheck className="h-8 w-8 text-primary" />
           <p className="mt-3">
-            Tap the link we sent to <strong className="break-all">{sentTo}</strong>.
+            <WithEmail text={t.tapTheLink} email={sentTo} />
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Can't find it? Look in your spam folder.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{t.checkSpam}</p>
         </div>
         <Button
           variant="outline"
@@ -110,10 +112,10 @@ function RegisterPage() {
           onClick={resend}
           disabled={loading}
         >
-          Send it again
+          {t.sendAgain}
         </Button>
         <Button variant="ghost" className="mt-2 w-full" onClick={() => setSentTo(null)}>
-          Use a different email
+          {t.differentEmail}
         </Button>
       </AuthShell>
     );
@@ -121,11 +123,11 @@ function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your card"
-      subtitle="Free to start. No credit card needed."
+      title={t.registerTitle}
+      subtitle={t.registerSubtitle}
       footer={
         <>
-          Already have an account? <AuthLink to="/auth/login">Sign in</AuthLink>
+          {t.haveAccount} <AuthLink to="/auth/login">{t.signIn}</AuthLink>
         </>
       }
     >
@@ -133,16 +135,16 @@ function RegisterPage() {
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <AuthField
           id="name"
-          label="Your name"
+          label={t.yourName}
           autoComplete="name"
-          placeholder="Alex Morgan"
+          placeholder={t.nameExample}
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={errors.name}
         />
         <AuthField
           id="email"
-          label="Email"
+          label={t.email}
           type="email"
           autoComplete="email"
           autoCapitalize="none"
@@ -153,15 +155,15 @@ function RegisterPage() {
         />
         <AuthField
           id="password"
-          label="Password"
+          label={t.password}
           type="password"
           autoComplete="new-password"
-          hint="At least 6 characters"
+          hint={t.atLeast6}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
-        <SubmitButton loading={loading}>Create account</SubmitButton>
+        <SubmitButton loading={loading}>{t.createAccount}</SubmitButton>
       </form>
     </AuthShell>
   );

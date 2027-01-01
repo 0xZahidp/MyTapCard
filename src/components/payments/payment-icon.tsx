@@ -7,7 +7,7 @@ export function BankLogo({ bank, className }: { bank: Bank; className?: string }
   return (
     <span
       className={cn(
-        "grid h-9 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-black/5 bg-white p-1",
+        "grid h-9 w-16 shrink-0 grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-lg border border-black/5 bg-white p-1",
         className,
       )}
     >

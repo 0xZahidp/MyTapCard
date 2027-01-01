@@ -2,12 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Contact, Nfc, QrCode } from "lucide-react";
 import type { ReactNode } from "react";
 import { MyTapCardLogo, MyTapCardMark } from "@/components/brand/mytapcard-logo";
+import { LanguageSwitch } from "@/components/language-switch";
+import { useText } from "@/hooks/use-language";
 
 const POINTS = [
-  { icon: Nfc, text: "Share with one tap or a QR scan" },
-  { icon: Contact, text: "People save your contact in seconds" },
-  { icon: QrCode, text: "Nobody needs to install an app" },
-];
+  { icon: Nfc, text: "pointShare" },
+  { icon: Contact, text: "pointSave" },
+  { icon: QrCode, text: "pointNoApp" },
+] as const;
 
 /** Phones: brand header with the form in a sheet below. Desktop: two columns. */
 export function AuthShell({
@@ -21,23 +23,27 @@ export function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const t = useText();
   return (
     <div className="flex min-h-dvh flex-col bg-night lg:grid lg:grid-cols-2 lg:bg-none lg:bg-card">
       <aside className="flex flex-col text-white lg:bg-night lg:p-12">
         <div className="pt-safe">
-          <Link to="/" className="inline-flex p-5 lg:p-0" aria-label="MyTapCard home">
-            <MyTapCardLogo size="lg" />
-          </Link>
+          <div className="flex items-center justify-between">
+            <Link to="/" className="inline-flex p-5 lg:p-0" aria-label={t.home}>
+              <MyTapCardLogo size="lg" />
+            </Link>
+            <LanguageSwitch className="mr-3 h-11 rounded-full px-3 text-sm text-white/90 hover:bg-white/10 lg:mr-0" />
+          </div>
         </div>
         <div className="hidden flex-1 flex-col justify-center lg:flex">
           <CardArt />
           <p className="mt-10 max-w-md font-display text-4xl font-bold leading-tight tracking-tight">
-            Your digital identity, shared in a single tap.
+            {t.slogan}
           </p>
           <ul className="mt-6 space-y-3 text-white/80">
             {POINTS.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
-                <Icon className="h-5 w-5 text-[#c084fc]" /> {text}
+                <Icon className="h-5 w-5 text-[#c084fc]" /> {t[text]}
               </li>
             ))}
           </ul>
@@ -54,6 +60,18 @@ export function AuthShell({
         <div className="pb-safe" />
       </main>
     </div>
+  );
+}
+
+/** A sentence with the email address in bold where it says {email} */
+export function WithEmail({ text, email }: { text: string; email: string }) {
+  const [before, after] = text.split("{email}");
+  return (
+    <>
+      {before}
+      <strong className="break-all">{email}</strong>
+      {after}
+    </>
   );
 }
 

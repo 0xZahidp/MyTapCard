@@ -113,16 +113,19 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   return await sendViaBrevo(brevoKey!, "MyTapCard <noreply@mytapcard.space>", input);
 }
 
-export interface TrialEndingEmailParams {
+export interface ProEndingEmailParams {
   displayName: string | null;
   username: string | null;
+  /** The free trial, rather than Pro that was paid for or given */
+  trial: boolean;
   daysRemaining: number;
   proUntilIso: string;
+  brandingHidden: boolean;
   appUrl: string;
 }
 
-/** Build the subject, HTML, and plain-text body for the 7-day trial ending email. */
-export function buildTrialEndingEmail(params: TrialEndingEmailParams): {
+/** Build the subject, HTML, and plain-text body of the "your Pro ends soon" email. */
+export function buildProEndingEmail(params: ProEndingEmailParams): {
   subject: string;
   html: string;
   text: string;
@@ -143,10 +146,23 @@ export function buildTrialEndingEmail(params: TrialEndingEmailParams): {
     month: "long",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
+    timeZone: "Asia/Dhaka",
   });
 
-  const subject = `Your MyTapCard Pro trial ends in ${dayLabel} — keep your premium card`;
+  const plan = params.trial ? "Pro trial" : "Pro";
+  const button = params.trial ? "Keep Pro" : "Extend Pro";
+  const shortUsername =
+    params.username && params.username.length < 5
+      ? `Your short username "${params.username}": it gets longer, so your card link changes`
+      : null;
+  const losses = [
+    shortUsername,
+    params.brandingHidden ? "Your card without the MyTapCard name on it" : null,
+    "The verified badge next to your name",
+    "New link schedules, email signatures, and the QR and NFC visit report",
+  ].filter((item): item is string => !!item);
+
+  const subject = `Your MyTapCard ${plan} ends in ${dayLabel}`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -163,31 +179,28 @@ export function buildTrialEndingEmail(params: TrialEndingEmailParams): {
             <tr>
               <td style="background:linear-gradient(135deg,#111827 0%,#312e81 100%);padding:28px 32px;text-align:left;">
                 <span style="display:inline-block;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#c7d2fe;margin-bottom:8px;">MyTapCard Pro</span>
-                <h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">Your Pro trial ends in ${escapeHtml(dayLabel)}</h1>
+                <h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">Your ${plan} ends in ${escapeHtml(dayLabel)}</h1>
               </td>
             </tr>
             <tr>
               <td style="padding:32px;">
                 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">Hi ${safeName},</p>
                 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#374151;">
-                  Your MyTapCard Pro trial is scheduled to end on <strong>${escapeHtml(formattedEndDate)}</strong>.
-                  Upgrade to Premium now to keep your digital card looking sharp without any interruption.
+                  Your MyTapCard ${plan} ends on <strong>${escapeHtml(formattedEndDate)}</strong>.
+                  Your card and links stay online, but some things turn off.
                 </p>
 
                 <div style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:18px 20px;margin:24px 0;">
-                  <p style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#4f46e5;">What you keep with Pro</p>
+                  <p style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#4f46e5;">What you would lose</p>
                   <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:#374151;">
-                    <li>Custom short usernames (under 5 characters)</li>
-                    <li>Hide MyTapCard branding for a clean, white-label profile</li>
-                    <li>Verified badge &amp; full Business Card Studio exports</li>
-                    <li>Unlimited links, themes, and custom styling</li>
+                    ${losses.map((item) => `<li>${escapeHtml(item)}</li>`).join("\n                    ")}
                   </ul>
                 </div>
 
                 <table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0;">
                   <tr>
                     <td align="center" style="border-radius:10px;background-color:#4f46e5;">
-                      <a href="${safeUpgradeUrl}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">Upgrade to MyTapCard Pro</a>
+                      <a href="${safeUpgradeUrl}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px;">${button}</a>
                     </td>
                   </tr>
                 </table>
@@ -202,7 +215,7 @@ export function buildTrialEndingEmail(params: TrialEndingEmailParams): {
             </tr>
             <tr>
               <td style="padding:20px 32px;background-color:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.5;color:#9ca3af;">
-                You received this email because your MyTapCard Pro trial is ending soon.
+                You received this email because your MyTapCard ${plan} is ending soon.
               </td>
             </tr>
           </table>
@@ -215,15 +228,13 @@ export function buildTrialEndingEmail(params: TrialEndingEmailParams): {
   const text = [
     `Hi ${name},`,
     "",
-    `Your MyTapCard Pro trial ends in ${dayLabel} (on ${formattedEndDate}).`,
+    `Your MyTapCard ${plan} ends in ${dayLabel} (on ${formattedEndDate}).`,
+    "Your card and links stay online, but some things turn off.",
     "",
-    "Upgrade to MyTapCard Pro to keep:",
-    "- Custom short usernames (under 5 characters)",
-    "- Hidden MyTapCard branding for a clean, white-label profile",
-    "- Verified badge & full Business Card Studio exports",
-    "- Unlimited links, themes, and custom styling",
+    "What you would lose:",
+    ...losses.map((item) => `- ${item}`),
     "",
-    `Upgrade now: ${upgradeUrl}`,
+    `${button}: ${upgradeUrl}`,
     `Your card: ${profileUrl}`,
   ].join("\n");
 

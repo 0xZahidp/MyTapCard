@@ -28,6 +28,7 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-pas
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthRegisterRouteImport } from './routes/auth.register'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
+import { Route as ApiCronProRemindersRouteImport } from './routes/api.cron.pro-reminders'
 import { Route as ApiPaymentsAdminReviewRouteImport } from './routes/api.payments.admin-review'
 import { Route as ApiPaymentsCreateRouteImport } from './routes/api.payments.create'
 import { Route as ApiPaymentsVerifyBinanceRouteImport } from './routes/api.payments.verify-binance'
@@ -127,6 +128,11 @@ const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
   path: '/auth/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronProRemindersRoute = ApiCronProRemindersRouteImport.update({
+  id: '/api/cron/pro-reminders',
+  path: '/api/cron/pro-reminders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPaymentsAdminReviewRoute = ApiPaymentsAdminReviewRouteImport.update({
   id: '/api/payments/admin-review',
   path: '/api/payments/admin-review',
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
+    | '/api/cron/pro-reminders'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
+    | '/api/cron/pro-reminders'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
+    | '/api/cron/pro-reminders'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
@@ -297,6 +309,7 @@ export interface RootRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  ApiCronProRemindersRoute: typeof ApiCronProRemindersRoute
   ApiPaymentsAdminReviewRoute: typeof ApiPaymentsAdminReviewRoute
   ApiPaymentsCreateRoute: typeof ApiPaymentsCreateRoute
   ApiPaymentsVerifyBinanceRoute: typeof ApiPaymentsVerifyBinanceRoute
@@ -437,6 +450,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/pro-reminders': {
+      id: '/api/cron/pro-reminders'
+      path: '/api/cron/pro-reminders'
+      fullPath: '/api/cron/pro-reminders'
+      preLoaderRoute: typeof ApiCronProRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/payments/admin-review': {
       id: '/api/payments/admin-review'
       path: '/api/payments/admin-review'
@@ -502,6 +522,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
+  ApiCronProRemindersRoute: ApiCronProRemindersRoute,
   ApiPaymentsAdminReviewRoute: ApiPaymentsAdminReviewRoute,
   ApiPaymentsCreateRoute: ApiPaymentsCreateRoute,
   ApiPaymentsVerifyBinanceRoute: ApiPaymentsVerifyBinanceRoute,

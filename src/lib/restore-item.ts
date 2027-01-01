@@ -66,6 +66,63 @@ export async function restoreMethod(
   return { error: null };
 }
 
+export interface DeletedGroup {
+  /** Missing when the group itself was not deleted */
+  group?: { id: string; user_id: string; position: number };
+  links: { id: string }[];
+  cards: { id: string }[];
+  /** The group's place in the list when it was deleted */
+  index: number;
+}
+
+/** Deletes a group with everything in it, and returns exactly what was deleted. */
+export async function deleteGroupRows(groupId: string, index: number) {
+  const deleted: DeletedGroup = { links: [], cards: [], index };
+  const cards = await supabase.from("link_cards").delete().eq("group_id", groupId).select("*");
+  if (cards.error) return { deleted, error: cards.error.message };
+  deleted.cards = cards.data;
+  const links = await supabase.from("links").delete().eq("group_id", groupId).select("*");
+  if (links.error) return { deleted, error: links.error.message };
+  deleted.links = links.data;
+  const group = await supabase.from("link_groups").delete().eq("id", groupId).select("*");
+  if (group.error) return { deleted, error: group.error.message };
+  deleted.group = group.data[0];
+  return { deleted, error: null };
+}
+
+/** Puts a deleted group back with its links and cards. Safe to call again if it failed halfway. */
+export async function restoreGroup({ group, links, cards, index }: DeletedGroup) {
+  const keepExisting = { onConflict: "id", ignoreDuplicates: true };
+  // The group goes first, because its links can't be saved without it
+  if (group) {
+    const { error } = await supabase.from("link_groups").upsert(group as never, keepExisting);
+    if (error) return { error: error.message };
+  }
+  if (links.length) {
+    const { error } = await supabase.from("links").upsert(links as never, keepExisting);
+    if (error) return { error: error.message };
+  }
+  if (cards.length) {
+    const { error } = await supabase.from("link_cards").upsert(cards as never, keepExisting);
+    if (error) return { error: error.message };
+  }
+  if (group) {
+    const { data } = await supabase
+      .from("link_groups")
+      .select("id, position")
+      .eq("user_id", group.user_id)
+      .order("position");
+    const table = "link_groups" as const;
+    const others = (data ?? []).filter((item) => item.id !== group.id);
+    await settlePosition(
+      others.map((item) => ({ ...item, table })),
+      { ...group, table },
+      index,
+    );
+  }
+  return { error: null };
+}
+
 type Placed = Parameters<typeof savePositions>[0][number];
 
 /** Renumbers the list only if the restored row's old position is now taken. */
