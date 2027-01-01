@@ -1,105 +1,29 @@
 # Manual steps
 
-What is left is for the **emails**, **more than one card** and a **security fix**. It takes about
-fifteen minutes. Until you do it, no email is sent, nobody can add a second card, and everything else
-works as before.
+Nothing here is urgent. The site is live, all SQL has run and `CRON_SECRET` works (January 1, 2027).
+What is left takes about ten minutes:
 
-- [ ] **Run the two SQL parts (step 1). Do this one soon:** the second part closes a hole that lets
-      any signed-in user give themselves Pro for free
-- [ ] Add `CRON_SECRET` in Vercel and check the email settings (step 2)
-- [ ] Deploy `main` again and check the two email jobs (step 3)
+- [ ] Send the first reminder emails and look at the result (step 1)
+- [ ] Check who has Pro (step 2)
+- [ ] Look through the site (step 3)
 
-## 1. Run the SQL in Supabase
+## 1. Send the first emails
 
-### Part 1: Pro ending emails
-
-Open your project on [supabase.com](https://supabase.com/dashboard) → **SQL Editor** → **New query**,
-paste all of this and press **Run**. It is safe to run twice.
-
-```sql
--- Remembers which "your Pro ends soon" emails were sent, so nobody gets the same one twice.
--- Only the server can read or change it. Safe to run more than once.
-CREATE TABLE IF NOT EXISTS public.pro_reminders (
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  pro_until timestamptz NOT NULL,
-  sent_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (user_id, pro_until)
-);
-
-ALTER TABLE public.pro_reminders ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.pro_reminders FROM anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.pro_reminders TO service_role;
-
--- Make the API notice the new table right away
-NOTIFY pgrst, 'reload schema';
-```
-
-It is saved in `supabase/migrations/20270101000000_pro_reminders.sql`.
-
-To see who will get an email on the first run:
-
-```sql
-SELECT username, is_pro, pro_until FROM public.profiles
-WHERE pro_until > now() AND pro_until <= now() + interval '3 days'
-ORDER BY pro_until;
-```
-
-### Part 2: more cards, weekly email and the security fix
-
-1. Open [the SQL file on GitHub](https://github.com/0xZahidp/MyTapCard/blob/main/supabase/migrations/20270101010000_cards_and_weekly_email.sql)
-   and use the **Copy raw file** button. If the link doesn't open, the branch isn't merged into
-   `main` yet. On your PC it is
-   `supabase/migrations/20270101010000_cards_and_weekly_email.sql`.
-2. In Supabase: **SQL Editor** → **New query**, paste **all** of it and press **Run**. It is safe to
-   run twice.
-
-Then check if someone already gave themselves Pro. This lists everyone who has Pro without an approved
-request or a completed payment:
-
-```sql
-SELECT p.username, p.display_name, p.is_pro, p.pro_until, p.created_at
-FROM public.profiles p
-WHERE p.owner_id = p.id
-  AND (p.is_pro OR p.pro_until > now() + interval '45 days')
-  AND NOT EXISTS (SELECT 1 FROM public.pro_requests r WHERE r.user_id = p.id AND r.status = 'approved')
-  AND NOT EXISTS (SELECT 1 FROM public.payments m WHERE m.user_id = p.id AND m.status = 'completed')
-ORDER BY p.pro_until DESC NULLS FIRST;
-```
-
-People you gave Pro yourself on the Admin page are in this list too. You can take Pro away on the same
-page.
-
-## 2. Settings in Vercel
-
-Open your project on [vercel.com](https://vercel.com/dashboard) → **Settings** →
-**Environment Variables**, for **Production**:
-
-| Name | Value |
-| --- | --- |
-| `CRON_SECRET` | New. A long random password, see below. Without it the job refuses to run |
-| `RESEND_API_KEY` or `BREVO_API_KEY` | Check that at least one is there. It sends the emails |
-| `EMAIL_FROM` | Optional. Without it: `MyTapCard <noreply@mytapcard.space>` |
-| `VITE_PUBLIC_BASE_URL` | Check that it says `https://mytapcard.space`. The links in the emails use it |
-
-This makes a random password and copies it, so you can paste it in Vercel:
-
-```powershell
-[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N') | Set-Clipboard
-```
-
-Also check that `mytapcard.space` is a **verified** domain in Resend or Brevo. Otherwise they refuse
-to send.
-
-## 3. Deploy and check
-
-1. **Deployments** → newest one for `main` → **Redeploy**. New settings only work after that.
-2. **Settings** → **Cron Jobs** should list two jobs: `/api/cron/pro-reminders` runs every day
-   around 10 in the morning in Dhaka, and `/api/cron/weekly-summary` on Sunday, Monday and Tuesday
-   around 9.
-3. Press **Run** there to try one right away. **This sends real emails**: the first one to everyone in
-   the list from step 1, the second one to everyone whose card had visitors last week. Then look at
-   **Logs**. A good run says something like
+1. Check that `mytapcard.space` is a **verified** domain in Resend or Brevo. Otherwise they refuse to
+   send.
+2. Open your project on [vercel.com](https://vercel.com/dashboard) → **Settings** → **Cron Jobs**.
+3. Press **Run** next to `/api/cron/pro-reminders`. **This sends real emails** to everyone whose Pro or
+   trial ends within three days.
+4. Open **Logs** and find the line that starts with `[pro-reminders]`. A good run looks like
    `[pro-reminders] {"sent":2,"skipped":0,"failed":0,"left":0}`.
+
+| In the log        | What it means                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `skipped` above 0 | Those people never confirmed their email address                                                                                                                   |
+| `failed` above 0  | The email service refused. Look for `RESEND_API_KEY` or `BREVO_API_KEY` in **Settings** → **Environment Variables**, and check the domain. Redeploy after a change |
+
+If you skip this, the jobs still run by themselves: reminders every day around 10 in the morning in
+Dhaka, the weekly summary on Sunday, Monday and Tuesday around 9.
 
 How the weekly email works:
 
@@ -119,7 +43,26 @@ How the Pro ending email works:
 
 Something badly wrong after a deployment? Open the previous one and choose **Instant Rollback**.
 
-## 4. Check the site
+## 2. Check who has Pro
+
+Until January 1, 2027 a signed-in user could give themselves Pro. That is closed now. This lists
+everyone who has Pro without an approved request or a completed payment. Paste it in Supabase →
+**SQL Editor**. It only reads:
+
+```sql
+SELECT p.username, p.display_name, p.is_pro, p.pro_until, p.created_at
+FROM public.profiles p
+WHERE p.owner_id = p.id
+  AND (p.is_pro OR p.pro_until > now() + interval '45 days')
+  AND NOT EXISTS (SELECT 1 FROM public.pro_requests r WHERE r.user_id = p.id AND r.status = 'approved')
+  AND NOT EXISTS (SELECT 1 FROM public.payments m WHERE m.user_id = p.id AND m.status = 'completed')
+ORDER BY p.pro_until DESC NULLS FIRST;
+```
+
+People you gave Pro yourself on the Admin page are in this list too. If you don't recognise someone,
+take Pro away on the same page.
+
+## 3. Check the site
 
 - [ ] Tap **বাংলা** in the menu and go through the pages once: you know better than I do what sounds
       natural. The words are in `src/lib/dashboard-bn.ts` (signed-in pages), `src/lib/text.ts`
@@ -131,7 +74,7 @@ Something badly wrong after a deployment? Open the previous one and choose **Ins
 - [ ] Sign up, sign in, Google sign-in and "Forgot password" (packages were updated)
 - [ ] Links: delete a group, then tap **Undo**
 
-## 5. Get the code at home
+## 4. Get the code at home
 
 Only needed if you want to work on the code. Commit or stash your own changes first. Run `npm ci`
 again, because the packages changed.
@@ -148,17 +91,17 @@ git pull
 npm.cmd ci
 ```
 
-## 6. Run it on your PC
+## 5. Run it on your PC
 
 Git ignores `.env.local`, so each PC needs its own in the project folder. Get the values from
 Supabase → **Project Settings** → **API Keys** and **Data API**.
 
-| Name | Value |
-| --- | --- |
-| `VITE_SUPABASE_URL` and `SUPABASE_URL` | Your project URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_PUBLISHABLE_KEY` | The publishable (anon) key |
-| `SUPABASE_SERVICE_ROLE_KEY` | The secret (service role) key |
-| `VITE_PUBLIC_BASE_URL` and `AUTH_URL` | `http://localhost:8080` on your PC |
+| Name                                                           | Value                              |
+| -------------------------------------------------------------- | ---------------------------------- |
+| `VITE_SUPABASE_URL` and `SUPABASE_URL`                         | Your project URL                   |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_PUBLISHABLE_KEY` | The publishable (anon) key         |
+| `SUPABASE_SERVICE_ROLE_KEY`                                    | The secret (service role) key      |
+| `VITE_PUBLIC_BASE_URL` and `AUTH_URL`                          | `http://localhost:8080` on your PC |
 
 Never share the secret key or put it in a name that starts with `VITE_`.
 
@@ -172,7 +115,7 @@ on Windows the build can crash a dev server that is still running.
 To sign in with Google or use email links on your PC, `http://localhost:8080/**` must be listed in
 Supabase → **Authentication** → **URL Configuration** → **Redirect URLs**.
 
-## 7. Optional: the last bank logos
+## 6. Optional: the last bank logos
 
 25 of the 36 banks have a logo. The others show their short name in a small box: Bangladesh Krishi,
 BASIC, IFIC, Mercantile, National, NRBC, Pubali, Rupali, Sammilito, Shahjalal and Uttara. Their
@@ -193,8 +136,13 @@ The logos belong to the banks. They are only there to show which bank an account
   The emails use the same language. The printed business card (PDF) stays in English.
 - **More than one card:** up to 5 for each account, with Pro. When Pro ends, the extra cards are hidden
   but not deleted, and they come back with Pro. The Admin page shows one row for each person.
-- **Supabase CLI:** not needed. Don't run `supabase db push` on the live database: it was set up by
-  pasting SQL, so the CLI doesn't know what already ran and could run old files again.
+- **Supabase CLI:** don't run `supabase db push` on the live database. Its list of files that ran stops
+  at December 2, 2026 and doesn't match this project, so it could run old files again. Run single files.
+- **Made outside this project:** the live database has `card_leads`, `card_campaigns`, `extra_cards` and
+  `card_names`, from a file called `pro_workspace` that isn't in this repository. Keep `card_names`: it
+  reserves usernames. The app doesn't use the other three, and they were empty on January 1, 2027.
+- **`CRON_SECRET`:** if you ever change it, redeploy. The "turn off" links in weekly emails that were
+  already sent stop working then, but the switch in Settings still works.
 - On the card, only text from MyTapCard is translated. What people type themselves stays as it is.
 - **Don't run** the old file `20261129000000_international_payments.sql` again: it makes payment
   receipts public. If you ever do, run `20261231010000_private_payment_receipts.sql` after it.
