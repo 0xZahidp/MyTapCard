@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { motion, type Variants } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +16,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { SetupChecklist } from "@/components/setup-checklist";
-import { OnboardingWizard } from "@/components/onboarding-wizard";
+import { FirstCardGuide } from "@/components/first-card-guide";
 import {
   AlertTriangle,
   ArrowRight,
@@ -110,7 +110,7 @@ const itemVariants: Variants = {
 function DashboardPage() {
   const { tr, date, num } = useTr();
   const { user } = useAuth();
-  const { cardId, isMainCard } = useCard();
+  const { cardId, isMainCard, reloadCards } = useCard();
   const { isPro, isTrial, proUntil, loading: proLoading } = useProStatus();
   const [profile, setProfile] = useState<any>(null);
   const [counts, setCounts] = useState({ links: 0, financial: 0 });
@@ -120,34 +120,37 @@ function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
-  const [wizardOpen, setWizardOpen] = useState(false);
+  // "next" starts at the first thing that is missing
+  const [guide, setGuide] = useState<"next" | 0 | 1 | null>(null);
   const [domainNoticeDismissed, setDomainNoticeDismissed] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.localStorage.getItem("mytapcard_domain_notice_dismissed_v1") === "1";
   });
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [{ data: p }, { count: lc }, { count: fc }, { data: lData }] = await Promise.all([
-          supabase.from("profiles").select("*").eq("id", cardId).maybeSingle(),
-          supabase.from("links").select("id", { count: "exact", head: true }).eq("user_id", cardId),
-          supabase
-            .from("financial_methods")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", cardId),
-          supabase.from("links").select("id, label, type, platform, value").eq("user_id", cardId),
-        ]);
+  const loadCard = useCallback(async () => {
+    try {
+      const [{ data: p }, { count: lc }, { count: fc }, { data: lData }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", cardId).maybeSingle(),
+        supabase.from("links").select("id", { count: "exact", head: true }).eq("user_id", cardId),
+        supabase
+          .from("financial_methods")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", cardId),
+        supabase.from("links").select("id, label, type, platform, value").eq("user_id", cardId),
+      ]);
 
-        setProfile(p);
-        setCounts({ links: lc ?? 0, financial: fc ?? 0 });
-        setLinksList(lData ?? []);
-      } catch (err) {
-        console.error("Error loading dashboard data:", err);
-      } finally {
-        setLoading(false);
-      }
-    })();
+      setProfile(p);
+      setCounts({ links: lc ?? 0, financial: fc ?? 0 });
+      setLinksList(lData ?? []);
+    } catch (err) {
+      console.error("Error loading dashboard data:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [cardId]);
+
+  useEffect(() => {
+    void loadCard();
 
     // Loaded separately so the page doesn't wait for analytics
     Promise.all([fetchTotals(cardId), fetchEvents(cardId, daysAgo(29))])
@@ -159,7 +162,14 @@ function DashboardPage() {
         console.error("Error loading analytics:", err);
         toast.error(tr("Your analytics couldn't be loaded."));
       });
-  }, [cardId]);
+  }, [cardId, loadCard]);
+
+  // A card without a link can't be shared, so start with that. Closing it once is enough.
+  const guideKey = `mytapcard_guide_closed:${cardId}`;
+  const needsGuide = !!profile && !profile.username && !proLoading && (isMainCard || isPro);
+  useEffect(() => {
+    if (needsGuide && localStorage.getItem(guideKey) !== "1") setGuide("next");
+  }, [needsGuide, guideKey]);
 
   const publicUrl = profile?.username ? `${window.location.origin}/${profile.username}` : null;
 
@@ -245,7 +255,7 @@ function DashboardPage() {
             ? tr("Hi, {name}", { name: profile.display_name.split(" ")[0] })
             : tr("Welcome")}
         </h1>
-        <Button variant="ghost" size="sm" onClick={() => setWizardOpen(true)}>
+        <Button variant="ghost" size="sm" disabled={!profile} onClick={() => setGuide("next")}>
           <Sparkles className="text-primary" /> {tr("Guide")}
         </Button>
       </motion.header>
@@ -288,8 +298,13 @@ function DashboardPage() {
             <p className="mt-1 text-sm text-muted-foreground">
               {tr("It becomes the link to your card, so you can start sharing.")}
             </p>
-            <Button asChild variant="hero" className="mt-4">
-              <Link to="/profile">{tr("Set username")}</Link>
+            <Button
+              variant="hero"
+              className="mt-4"
+              disabled={!profile}
+              onClick={() => setGuide("next")}
+            >
+              {tr("Make my card")} <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
         )}
@@ -317,6 +332,7 @@ function DashboardPage() {
           profile={profile}
           linkCount={counts.links}
           views={totals.views}
+          onGuide={setGuide}
         />
       )}
 
@@ -565,13 +581,23 @@ function DashboardPage() {
         </DialogContent>
       </Dialog>
 
-      {/* New User Onboarding Wizard */}
-      <OnboardingWizard
-        userId={user?.id}
-        hasCompletedProfile={!!profile?.username || !isMainCard}
-        forceOpen={wizardOpen}
-        onClose={() => setWizardOpen(false)}
-      />
+      {guide !== null && profile && user && (
+        <FirstCardGuide
+          userId={user.id}
+          cardId={cardId}
+          profile={profile}
+          links={linksList}
+          startAt={guide === "next" ? undefined : guide}
+          onSaved={() => {
+            void loadCard();
+            void reloadCards();
+          }}
+          onClose={() => {
+            localStorage.setItem(guideKey, "1");
+            setGuide(null);
+          }}
+        />
+      )}
     </motion.div>
   );
 }

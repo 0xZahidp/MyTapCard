@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ interface Step {
   hint: string;
   button: string;
   done: boolean;
-  to: "/profile" | "/links" | "/share";
+  /** A page, or the step of the guide that does it */
+  to: "/links" | "/share" | 0 | 1;
 }
 
 /** The steps from an empty card to the first visitor. Gone once they are all done or hidden. */
@@ -19,6 +20,7 @@ export function SetupChecklist({
   profile,
   linkCount,
   views,
+  onGuide,
 }: {
   cardId: string;
   profile: {
@@ -29,6 +31,7 @@ export function SetupChecklist({
   };
   linkCount: number;
   views: number;
+  onGuide: (step: 0 | 1) => void;
 }) {
   const { tr } = useTr();
   const storageKey = `mytapcard_setup_hidden:${cardId}`;
@@ -41,7 +44,7 @@ export function SetupChecklist({
       hint: tr("It becomes the link to your card."),
       button: tr("Set username"),
       done: !!profile.username,
-      to: "/profile",
+      to: 0,
     },
     {
       id: "photo",
@@ -49,7 +52,7 @@ export function SetupChecklist({
       hint: tr("People trust a card with a face more."),
       button: tr("Add photo"),
       done: !!profile.avatar_url,
-      to: "/profile",
+      to: 1,
     },
     {
       id: "about",
@@ -57,7 +60,7 @@ export function SetupChecklist({
       hint: tr("A job title or one short sentence is enough."),
       button: tr("Write it"),
       done: !!(profile.job_title?.trim() || profile.bio?.trim()),
-      to: "/profile",
+      to: 1,
     },
     {
       id: "link",
@@ -135,16 +138,17 @@ export function SetupChecklist({
                 <div className="text-sm text-muted-foreground">{step.hint}</div>
               </div>
               <Button asChild variant="hero" className="w-full sm:w-auto">
-                <Link to={step.to}>
+                <StepAction to={step.to} onGuide={onGuide}>
                   {step.button} <ArrowRight className="h-4 w-4" />
-                </Link>
+                </StepAction>
               </Button>
             </li>
           ) : (
             <li key={step.id}>
-              <Link
+              <StepAction
                 to={step.to}
-                className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm hover:bg-secondary/40"
+                onGuide={onGuide}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-sm hover:bg-secondary/40"
               >
                 <span
                   className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border ${step.done ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
@@ -155,11 +159,25 @@ export function SetupChecklist({
                   {step.title}
                 </span>
                 {step.done && <span className="sr-only">{tr("Done")}</span>}
-              </Link>
+              </StepAction>
             </li>
           ),
         )}
       </ol>
     </section>
   );
+}
+
+function StepAction({
+  to,
+  onGuide,
+  ...props
+}: {
+  to: Step["to"];
+  onGuide: (step: 0 | 1) => void;
+  className?: string;
+  children: ComponentProps<"button">["children"];
+}) {
+  if (typeof to === "string") return <Link to={to} {...props} />;
+  return <button type="button" onClick={() => onGuide(to)} {...props} />;
 }
