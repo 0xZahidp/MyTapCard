@@ -6,9 +6,17 @@ import { Input } from "@/components/ui/input";
 
 type PasswordFieldProps = React.ComponentProps<typeof Input> & {
   containerClassName?: string;
+  showLabel?: string;
+  hideLabel?: string;
 };
 
-export function PasswordField({ className, containerClassName, ...props }: PasswordFieldProps) {
+export function PasswordField({
+  className,
+  containerClassName,
+  showLabel = "Show password",
+  hideLabel = "Hide password",
+  ...props
+}: PasswordFieldProps) {
   const [visible, setVisible] = React.useState(false);
 
   return (
@@ -18,7 +26,7 @@ export function PasswordField({ className, containerClassName, ...props }: Passw
         type="button"
         onClick={() => setVisible((value) => !value)}
         className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? hideLabel : showLabel}
         aria-pressed={visible}
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordField } from "@/components/ui/password-field";
+import { useText } from "@/hooks/use-language";
 import { getOAuthRedirectUrl } from "@/lib/oauth";
+import type { Text } from "@/lib/text";
 
 /** Labelled input with its error message underneath. */
 export function AuthField({
@@ -17,19 +19,23 @@ export function AuthField({
   type = "text",
   ...props
 }: ComponentProps<typeof Input> & { id: string; label: string; error?: string; hint?: string }) {
-  const Field = type === "password" ? PasswordField : Input;
+  const t = useText();
   const note = error ?? hint;
+  const field = {
+    id,
+    className: "h-12",
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": note ? `${id}-note` : undefined,
+    ...props,
+  };
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
-      <Field
-        id={id}
-        type={type}
-        className="h-12"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={note ? `${id}-note` : undefined}
-        {...props}
-      />
+      {type === "password" ? (
+        <PasswordField {...field} showLabel={t.showPassword} hideLabel={t.hidePassword} />
+      ) : (
+        <Input {...field} type={type} />
+      )}
       {note && (
         <p
           id={`${id}-note`}
@@ -52,6 +58,7 @@ export function SubmitButton({ loading, children }: { loading: boolean; children
 }
 
 export function GoogleButton() {
+  const t = useText();
   const [loading, setLoading] = useState(false);
 
   async function signIn() {
@@ -63,7 +70,7 @@ export function GoogleButton() {
         queryParams: { prompt: "select_account" },
       },
     });
-    if (error) toast.error(friendlyAuthError(error.message));
+    if (error) toast.error(friendlyAuthError(error.message, t));
     setLoading(false);
   }
 
@@ -77,26 +84,22 @@ export function GoogleButton() {
         onClick={signIn}
         disabled={loading}
       >
-        <GoogleIcon /> Continue with Google
+        <GoogleIcon /> {t.google}
       </Button>
       <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-        <div className="h-px flex-1 bg-border" /> or use your email
+        <div className="h-px flex-1 bg-border" /> {t.orEmail}
         <div className="h-px flex-1 bg-border" />
       </div>
     </>
   );
 }
 
-export function friendlyAuthError(message: string): string {
-  if (/invalid login credentials/i.test(message)) return "Wrong email or password. Try again.";
-  if (/email not confirmed/i.test(message))
-    return "Confirm your email first. We sent you a link when you signed up.";
-  if (/already registered/i.test(message))
-    return "This email already has an account. Sign in instead.";
-  if (/rate limit|too many|only request this after/i.test(message))
-    return "Too many tries. Wait a minute, then try again.";
-  if (/failed to fetch|network/i.test(message))
-    return "Can't connect. Check your internet and try again.";
+export function friendlyAuthError(message: string, t: Text): string {
+  if (/invalid login credentials/i.test(message)) return t.wrongLogin;
+  if (/email not confirmed/i.test(message)) return t.confirmFirst;
+  if (/already registered/i.test(message)) return t.emailTaken;
+  if (/rate limit|too many|only request this after/i.test(message)) return t.tooManyTries;
+  if (/failed to fetch|network/i.test(message)) return t.offline;
   return message;
 }
 

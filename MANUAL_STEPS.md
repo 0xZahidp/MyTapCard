@@ -1,145 +1,95 @@
 # Manual steps
 
-The code is merged into `main`. If Vercel is connected to the repository, it is deployed by itself.
+Everything from the earlier lists is done. What is left is only for the new **Pro ending emails**.
+It takes about ten minutes. Until you do it, no reminder is sent and everything else works as before.
 
-**Do this first when you get home: run both SQL blocks in step 1.** It takes about five minutes and
-you only need the Supabase website, not the code.
-
-- [ ] First SQL: new columns
-- [ ] Second SQL: private payment receipts
-- [ ] Both checks give the result described
-- [ ] Vercel shows the latest `main` deployment as **Ready** (step 2)
-
-Until you run the SQL, the site keeps working, but:
-
-- **Anyone can still open payment receipts.** The second SQL fixes this.
-- Job title and company can't be saved. The rest of the profile can.
-- Link schedules can't be saved.
-- Visits from QR codes, NFC tags and email signatures count as "Normal link".
+- [ ] Run the SQL (step 1)
+- [ ] Add `CRON_SECRET` in Vercel and check the email settings (step 2)
+- [ ] Deploy `main` again and check the daily job (step 3)
 
 ## 1. Run the SQL in Supabase
 
-### First SQL: new columns
-
-1. Open your project on [supabase.com](https://supabase.com/dashboard) → **SQL Editor** → **New query**.
-2. Paste all of this and press **Run**:
+Open your project on [supabase.com](https://supabase.com/dashboard) → **SQL Editor** → **New query**,
+paste all of this and press **Run**. It is safe to run twice.
 
 ```sql
--- Job title and company on the public card
-ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS job_title text,
-  ADD COLUMN IF NOT EXISTS company text;
+-- Remembers which "your Pro ends soon" emails were sent, so nobody gets the same one twice.
+-- Only the server can read or change it. Safe to run more than once.
+CREATE TABLE IF NOT EXISTS public.pro_reminders (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  pro_until timestamptz NOT NULL,
+  sent_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, pro_until)
+);
 
--- Optional start / end time for each link (empty = always visible)
-ALTER TABLE public.links
-  ADD COLUMN IF NOT EXISTS starts_at timestamptz,
-  ADD COLUMN IF NOT EXISTS ends_at timestamptz;
+ALTER TABLE public.pro_reminders ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.pro_reminders FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.pro_reminders TO service_role;
 
--- Where a visit came from (empty = normal link)
-ALTER TABLE public.link_clicks
-  ADD COLUMN IF NOT EXISTS source text;
-
-ALTER TABLE public.link_clicks
-  DROP CONSTRAINT IF EXISTS link_clicks_source_check;
-ALTER TABLE public.link_clicks
-  ADD CONSTRAINT link_clicks_source_check
-  CHECK (source IS NULL OR source IN ('qr', 'nfc', 'email'));
-
--- Keeps the totals fast
-CREATE INDEX IF NOT EXISTS idx_link_clicks_user_type
-  ON public.link_clicks (user_id, link_type);
-
--- Make the API notice the new columns right away
+-- Make the API notice the new table right away
 NOTIFY pgrst, 'reload schema';
 ```
 
-It is safe to run twice. The same SQL is saved in
-`supabase/migrations/20261231000000_card_details_schedule_and_source.sql`.
+It is saved in `supabase/migrations/20270101000000_pro_reminders.sql`.
 
-3. Check it worked. This should return 5 rows:
-
-```sql
-SELECT table_name, column_name
-FROM information_schema.columns
-WHERE table_schema = 'public'
-  AND (table_name, column_name) IN (
-    ('profiles', 'job_title'), ('profiles', 'company'),
-    ('links', 'starts_at'), ('links', 'ends_at'),
-    ('link_clicks', 'source')
-  );
-```
-
-### Second SQL: make payment receipts private
-
-Run this as its own query, also in **SQL Editor**. It deletes nothing and is safe to run twice.
+To see who will get an email on the first run:
 
 ```sql
--- Payment receipts: only the person who uploaded one, and admins, can open it.
--- Before this, anyone could list and open every receipt.
--- Deletes nothing. Safe to run more than once.
-
--- 1. Turn off public links for the bucket
-UPDATE storage.buckets SET public = false WHERE id = 'payment-proofs';
-
--- 2. Replace the "everyone can read" rule
-DROP POLICY IF EXISTS "Payment proofs are publicly readable" ON storage.objects;
-DROP POLICY IF EXISTS "Payment proofs: owner and admins can read" ON storage.objects;
-CREATE POLICY "Payment proofs: owner and admins can read"
-  ON storage.objects FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'payment-proofs'
-    AND (
-      auth.uid()::text = (storage.foldername(name))[1]
-      OR public.has_role(auth.uid(), 'admin')
-    )
-  );
+SELECT username, is_pro, pro_until FROM public.profiles
+WHERE pro_until > now() AND pro_until <= now() + interval '3 days'
+ORDER BY pro_until;
 ```
 
-It is saved in `supabase/migrations/20261231010000_private_payment_receipts.sql`.
+## 2. Settings in Vercel
 
-Check it worked. `public` must be `false`, and the only `SELECT` rule for receipts must be
-"Payment proofs: owner and admins can read":
+Open your project on [vercel.com](https://vercel.com/dashboard) → **Settings** →
+**Environment Variables**, for **Production**:
 
-```sql
-SELECT id, public FROM storage.buckets WHERE id = 'payment-proofs';
+| Name | Value |
+| --- | --- |
+| `CRON_SECRET` | New. A long random password, see below. Without it the job refuses to run |
+| `RESEND_API_KEY` or `BREVO_API_KEY` | Check that at least one is there. It sends the emails |
+| `EMAIL_FROM` | Optional. Without it: `MyTapCard <noreply@mytapcard.space>` |
+| `VITE_PUBLIC_BASE_URL` | Check that it says `https://mytapcard.space`. The links in the emails use it |
+
+This makes a random password and copies it, so you can paste it in Vercel:
+
+```powershell
+[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N') | Set-Clipboard
 ```
 
-```sql
-SELECT policyname, cmd, qual FROM pg_policies
-WHERE schemaname = 'storage' AND tablename = 'objects' AND cmd IN ('SELECT', 'ALL');
-```
+Also check that `mytapcard.space` is a **verified** domain in Resend or Brevo. Otherwise they refuse
+to send.
 
-- Don't run the old file `20261129000000_international_payments.sql` again: it makes the receipts
-  public. If you ever do, run the SQL above again afterwards.
+## 3. Deploy and check
 
-## 2. Check the site
+1. **Deployments** → newest one for `main` → **Redeploy**. New settings only work after that.
+2. **Settings** → **Cron Jobs** should list `/api/cron/pro-reminders`. It runs every day around
+   10 in the morning in Dhaka.
+3. Press **Run** there to try it right away. **This sends real emails** to everyone in the list from
+   step 1. Then look at **Logs**. A good run says something like
+   `[pro-reminders] {"sent":2,"skipped":0,"failed":0,"left":0}`.
 
-1. Open your project on [vercel.com](https://vercel.com/dashboard) → **Deployments**. The newest one
-   for `main` should say **Ready**. No new environment variables are needed.
-2. If something is badly wrong, open the previous deployment there and choose **Instant Rollback**.
-   The SQL can stay: the old version works with it, except that the admin page shows broken receipt
-   pictures.
+How it works:
 
-After the SQL, check these on the live site with your real account:
+- One email, three days before Pro or a trial ends, with a button to the Subscription page.
+- Someone who extends gets a new one only when the new date comes close.
+- Nobody who is waiting for your approval gets one. Nor does anyone without a confirmed email.
+- If sending fails, it tries again the next day.
 
-- [ ] Sign up, sign in, Google sign-in and "Forgot password"
-- [ ] Profile: add a job title and company, save, and see them on your card
-- [ ] Save the contact on a phone: job title and company are included
-- [ ] Links: paste an Instagram link and add it, drag a link to a new place on your phone, then
-      reload and check the order stayed
-- [ ] Links: schedule a link for later. It must not show on your card yet
-- [ ] Share: scan the QR code, then look for the visit under Links → Analytics
-- [ ] Email signature: copy it and paste it into Gmail
-- [ ] Admin: a payment with a receipt still shows its picture
-- [ ] Open `/@yourusername`: it goes to your card
-- [ ] Admin → Payments: every method that is on has your real number
-- [ ] Financial: bank accounts added earlier as "Bank / IBAN" now open as "Another country". For an
-      account in Bangladesh, tap **Bangladesh** and choose the bank to get its logo
+Something badly wrong after a deployment? Open the previous one and choose **Instant Rollback**.
 
-## 3. Get the code at home
+## 4. Check the site
 
-Only needed if you want to work on the code. In your project folder (commit or stash your own
-changes first):
+- [ ] On your card, tap **বাংলা** at the bottom. Read the text once: you know better than I do what
+      sounds natural. All of it is in `src/lib/text.ts`
+- [ ] Sign up, sign in, Google sign-in and "Forgot password" (packages were updated)
+- [ ] Links: delete a group, then tap **Undo**
+
+## 5. Get the code at home
+
+Only needed if you want to work on the code. Commit or stash your own changes first. Run `npm ci`
+again, because the packages changed.
 
 ```powershell
 git switch main
@@ -153,7 +103,7 @@ git pull
 npm.cmd ci
 ```
 
-## 4. Run it on your PC
+## 6. Run it on your PC
 
 Git ignores `.env.local`, so each PC needs its own in the project folder. Get the values from
 Supabase → **Project Settings** → **API Keys** and **Data API**.
@@ -177,30 +127,30 @@ on Windows the build can crash a dev server that is still running.
 To sign in with Google or use email links on your PC, `http://localhost:8080/**` must be listed in
 Supabase → **Authentication** → **URL Configuration** → **Redirect URLs**.
 
-## 5. After it is live
+## 7. Optional: the last bank logos
 
-- **QR codes:** download them again from Share. Old printed codes still work, but count as
-  "Normal link".
-- **NFC tags:** rewrite them with the NFC link from Share. Old tags still work too.
-- **Old domain:** `mytapcard.online` expires on January 21, 2027. Codes and tags that use it stop
-  working then, so replace those first.
-
-## 6. Optional: more bank logos
-
-No SQL needed. Banks without a logo show their short name in a small box, so nothing looks broken.
-
-These have a logo: AB Bank, Al-Arafah, Bank Asia, Dutch-Bangla, Eastern Bank, Mutual Trust and
-Sonali. To add another one:
+25 of the 36 banks have a logo. The others show their short name in a small box: Bangladesh Krishi,
+BASIC, IFIC, Mercantile, National, NRBC, Pubali, Rupali, Sammilito, Shahjalal and Uttara. Their
+websites block automatic visits or have a problem with their security certificate, so these have to
+be saved by hand:
 
 1. Save the logo from the bank's own website or its Wikipedia page (SVG or PNG).
-2. Put the file in `public/bank-logos/`, for example `brac.svg`.
+2. Put the file in `public/bank-logos/`, for example `pubali.svg`.
 3. In `src/lib/payment-methods.ts`, find the bank and add the file name:
-   `{ name: "BRAC Bank", short: "BRAC", logo: "brac.svg" }`.
+   `{ name: "Pubali Bank", short: "PUBALI", logo: "pubali.svg" }`.
 
 The logos belong to the banks. They are only there to show which bank an account is with.
 
 ## Good to know
 
+- **Language:** the public card and the sign-in pages are in English and Bangla. Visitors see the
+  language of their phone first, and the switch remembers their choice. The dashboard and the emails
+  are still in English.
+- On the card, only text from MyTapCard is translated. What people type themselves stays as it is.
+- **Don't run** the old file `20261129000000_international_payments.sql` again: it makes payment
+  receipts public. If you ever do, run `20261231010000_private_payment_receipts.sql` after it.
+- **Old printed codes and NFC tags** with `mytapcard.online` need replacing before January 21, 2027.
+  The notice about it on the dashboard disappears by itself after that day.
 - Link scheduling, email signatures and the QR/NFC report are Pro features.
 - If someone's Pro ends, links they already scheduled keep their schedule. They can remove it.
 - Your own visits to your card count as views. The in-app preview does not.
@@ -208,10 +158,3 @@ The logos belong to the banks. They are only there to show which bank an account
   secrets.
 - Profile photos are WebP files. Older Outlook versions for Windows don't show those in a
   signature.
-
-## Found on the way, not changed
-
-1. The generated route list mentioned a trial reminder job (`/api/cron/trial-reminders`), but its
-   file was never in the repository. If you have it at home, add it as
-   `src/routes/api.cron.trial-reminders.ts`.
-2. `npm ci` reports 29 known vulnerabilities in packages (2 critical, 11 high).

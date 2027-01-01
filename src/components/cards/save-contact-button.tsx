@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { UserPlus, Share2, Check, Download } from "lucide-react";
 import { toast } from "sonner";
+import { useText } from "@/hooks/use-language";
 import { downloadVCard, type VCardContact } from "@/lib/vcard";
 
 interface SaveContactActionsProps {
@@ -21,20 +22,21 @@ export function SaveContactActions({
   className = "",
   saveClassName = "",
 }: SaveContactActionsProps) {
+  const t = useText();
   const [copied, setCopied] = useState(false);
 
   const handleSaveContact = () => {
     downloadVCard(contact);
     onSave?.();
-    toast.success("Contact file downloaded", {
-      description: "Open the file to save directly into your phone contacts.",
+    toast.success(t.contactDownloaded, {
+      description: t.contactDownloadedHint,
     });
   };
 
   const handleShare = async () => {
     const shareData = {
       title: `${contact.name} — MyTapCard`,
-      text: contact.bio || `Check out ${contact.name}'s digital card on MyTapCard`,
+      text: contact.bio || t.shareText(contact.name),
       url: contact.url || window.location.href,
     };
 
@@ -55,7 +57,7 @@ export function SaveContactActions({
     const url = contact.url || window.location.href;
     navigator.clipboard.writeText(url);
     setCopied(true);
-    toast.success("Card link copied to clipboard");
+    toast.success(t.linkCopied);
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -68,15 +70,15 @@ export function SaveContactActions({
         style={accentStyle}
       >
         <UserPlus className="h-4 w-4 shrink-0" />
-        <span>Save Contact</span>
+        <span>{t.saveContact}</span>
       </button>
 
       <button
         type="button"
         onClick={handleShare}
         className={`flex items-center justify-center p-4 font-semibold text-sm bg-card text-foreground border border-border shadow-soft transition-smooth hover:bg-secondary/70 active:scale-95 ${btnRadius}`}
-        title="Share Profile"
-        aria-label="Share profile"
+        title={t.shareProfile}
+        aria-label={t.shareProfile}
       >
         {copied ? (
           <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />

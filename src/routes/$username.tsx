@@ -24,6 +24,8 @@ import {
 import { toast } from "sonner";
 import { TiltCard } from "@/components/cards/tilt-card";
 import { SaveContactActions } from "@/components/cards/save-contact-button";
+import { LanguageSwitch } from "@/components/language-switch";
+import { useText } from "@/hooks/use-language";
 import type { VCardContact } from "@/lib/vcard";
 import { CONTACT_SAVE, PROFILE_VIEW } from "@/lib/analytics";
 import {
@@ -40,6 +42,7 @@ import { DEFAULT_CARD_FONT, fontCss, fontLinks } from "@/lib/fonts";
 import { isLinkLive } from "@/lib/link-schedule";
 import { isMissingColumn } from "@/lib/missing-column";
 import { bankRows, isBankType, PAYMENT_LABELS, wiseLink } from "@/lib/payment-methods";
+import { TEXT } from "@/lib/text";
 import { readSource, withoutSource } from "@/lib/visit-source";
 
 export const Route = createFileRoute("/$username")({
@@ -166,19 +169,24 @@ export const Route = createFileRoute("/$username")({
       ],
     };
   },
-  notFoundComponent: () => (
-    <div className="grid min-h-screen place-items-center bg-hero">
+  notFoundComponent: ProfileNotFound,
+  component: PublicProfile,
+});
+
+function ProfileNotFound() {
+  const t = useText();
+  return (
+    <div className="grid min-h-screen place-items-center bg-hero px-4">
       <div className="rounded-3xl glass p-10 text-center">
-        <h1 className="text-3xl font-bold">Profile not found</h1>
-        <p className="mt-2 text-muted-foreground">This card doesn't exist or is private.</p>
+        <h1 className="text-3xl font-bold">{t.profileNotFound}</h1>
+        <p className="mt-2 text-muted-foreground">{t.profileNotFoundHint}</p>
         <Link to="/" className="mt-4 inline-block text-sm font-semibold underline">
-          Back home
+          {t.backHome}
         </Link>
       </div>
     </div>
-  ),
-  component: PublicProfile,
-});
+  );
+}
 
 function buildHref(link: { type: string; platform: string | null; value: string }) {
   const v = link.value.trim();
@@ -449,16 +457,13 @@ const EMAIL_LABELS: Record<string, string> = {
   yahoo: "Yahoo Mail",
   proton: "Proton Mail",
   "apple-mail": "Apple Mail",
-  "custom-email": "Custom Email",
 };
 
-const LINK_TYPE_LABELS: Record<string, string> = {
-  url: "Website",
-  email: "Email",
-  phone: "Phone",
-  sms: "SMS",
-  social: "Social",
-};
+/** Text the app filled in by itself is translated; what someone typed is not. */
+function orTranslated(own: string | null | undefined, english: string, translated: string) {
+  const text = own?.trim();
+  return !text || text === english ? translated : text;
+}
 
 const LINK_TYPE_ICON_FILES: Record<string, string> = {
   email: "",
@@ -524,6 +529,7 @@ function logEvent(userId: string, type: string, platform: string | null, linkId?
 }
 
 function PublicProfile() {
+  const t = useText();
   const { profile: savedProfile, groups, links, cards, financial } = Route.useLoaderData();
   const profile = useDesignPreview(savedProfile);
   const ungroupedLinks = links.filter((l: any) => !l.group_id);
@@ -584,7 +590,13 @@ function PublicProfile() {
   const proSave = isPro ? "pro-shimmer" : "";
 
   const ctaEnabled = (profile as any).cta_enabled !== false;
-  const ctaLabel = (profile as any).cta_label || "Let's Work Together";
+  const ctaLabel = orTranslated(profile.cta_label, TEXT.en.workTogether, t.workTogether);
+  const plainFinancialTitle = [undefined, "", TEXT.en.financial].includes(
+    profile.financial_title?.trim(),
+  );
+  const financialTitle = plainFinancialTitle
+    ? t.financial
+    : orTranslated(profile.financial_title, TEXT.en.sendPayment, t.sendPayment);
   const ctaFallback =
     ungroupedLinks.find((l: any) => l.type === "email") ||
     links.find((l: any) => l.type === "email");
@@ -659,8 +671,8 @@ function PublicProfile() {
                     className="ml-1.5 inline-block align-[-0.1em]"
                     style={{ color: iconStyle.color }}
                     role="img"
-                    aria-label="Verified"
-                    title="Verified"
+                    aria-label={t.verified}
+                    title={t.verified}
                   >
                     <BadgeCheck className="h-[0.9em] w-[0.9em]" />
                   </span>
@@ -708,14 +720,14 @@ function PublicProfile() {
                 aria-pressed={tab === "links"}
                 className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-smooth ${tab === "links" ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
               >
-                <Link2 className="h-4 w-4" /> Links
+                <Link2 className="h-4 w-4" /> {t.links}
               </button>
               <button
                 onClick={() => setTab("financial")}
                 aria-pressed={tab === "financial"}
                 className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-smooth ${tab === "financial" ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
               >
-                <Wallet className="h-4 w-4" /> Financial
+                <Wallet className="h-4 w-4" /> {t.financial}
               </button>
             </div>
           )}
@@ -724,7 +736,7 @@ function PublicProfile() {
             <div className="mt-3 space-y-3">
               {ungroupedItems.length > 0 && (
                 <div className={proCard} style={isPro ? { animationDelay: "180ms" } : undefined}>
-                  <LinkCard title="Links" hideTitle radius={cardRadius}>
+                  <LinkCard title={t.links} hideTitle radius={cardRadius}>
                     {ungroupedItems.map((it: any, i: number) =>
                       it.kind === "link" ? (
                         <LinkRow
@@ -763,7 +775,7 @@ function PublicProfile() {
                     style={isPro ? { animationDelay: `${260 + i * 80}ms` } : undefined}
                   >
                     <LinkCard
-                      title={g.title || "Links"}
+                      title={g.title || t.links}
                       radius={cardRadius}
                       fontFamily={fontCss(g.font_family)}
                     >
@@ -799,8 +811,8 @@ function PublicProfile() {
               style={isPro ? { animationDelay: "180ms" } : undefined}
             >
               <LinkCard
-                title={profile.financial_title || "Financial"}
-                hideTitle={showTabs && (profile.financial_title || "Financial") === "Financial"}
+                title={financialTitle}
+                hideTitle={showTabs && plainFinancialTitle}
                 radius={cardRadius}
               >
                 {financial.map((m: any) => (
@@ -810,16 +822,18 @@ function PublicProfile() {
             </div>
           )}
 
-          {!profile.branding_hidden && (
-            <div className="mt-6 text-center">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+            {!profile.branding_hidden && (
               <Link
                 to="/"
-                className="inline-block rounded-full bg-card/80 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                className="inline-flex h-9 items-center gap-1 rounded-full bg-card/80 px-3 font-medium hover:text-foreground"
               >
-                © 2026 <span className="font-bold text-foreground">MyTapCard</span>
+                © {new Date().getFullYear()}{" "}
+                <span className="font-bold text-foreground">MyTapCard</span>
               </Link>
-            </div>
-          )}
+            )}
+            <LanguageSwitch className="h-9 rounded-full bg-card/80 px-3 hover:text-foreground" />
+          </div>
         </div>
       </div>
     </div>
@@ -898,16 +912,19 @@ function LinkRow({
   btnRadius?: string;
   onClick?: () => void;
 }) {
+  const t = useText();
   const href = buildHref(link);
   const isExternal = href.startsWith("http");
-  const hasCustomLabel = !!link.label?.trim();
-  const label =
-    link.label?.trim() ||
-    (link.type === "email" && link.platform
-      ? EMAIL_LABELS[link.platform] || "Email"
+  const automatic =
+    link.type === "email" && link.platform
+      ? EMAIL_LABELS[link.platform] || t.customEmail
       : link.type === "social" && link.platform
         ? SOCIAL_LABELS[link.platform] || link.platform
-        : LINK_TYPE_LABELS[link.type] || "Link");
+        : t.linkTypes[link.type] || t.link;
+  const label =
+    link.type === "social"
+      ? link.label?.trim() || automatic
+      : orTranslated(link.label, TEXT.en.linkTypes[link.type], automatic);
   const subtext = formatLinkSubtext(link);
   const radius = btnRadius || "rounded-2xl";
   return (
@@ -987,6 +1004,7 @@ function CopyableField({
   value: string;
   copyable: boolean;
 }) {
+  const t = useText();
   return (
     <div className="flex items-start justify-between gap-2 rounded-lg bg-card/60 px-3 py-2 text-card-foreground">
       <div className="min-w-0">
@@ -999,10 +1017,10 @@ function CopyableField({
             e.preventDefault();
             e.stopPropagation();
             navigator.clipboard.writeText(value);
-            toast.success(`${label} copied`);
+            toast.success(t.fieldCopied(label));
           }}
           className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-          aria-label={`Copy ${label}`}
+          aria-label={t.copyField(label)}
         >
           <Copy className="h-3.5 w-3.5" />
         </button>
@@ -1012,14 +1030,16 @@ function CopyableField({
 }
 
 function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.CSSProperties }) {
+  const t = useText();
   const href = buildFinancialHref(method);
-  const typeLabel = PAYMENT_LABELS[method.type] ?? method.type;
+  const englishType = PAYMENT_LABELS[method.type] ?? method.type;
+  const typeLabel = t.payments[method.type] ?? englishType;
   const copyable = method.copyable !== false;
   const isBank = isBankType(method.type);
-  const label = method.label || (isBank && method.bank_name?.trim()) || typeLabel;
+  const label = orTranslated(method.label || (isBank && method.bank_name), englishType, typeLabel);
 
   if (isBank) {
-    const rows = bankRows(method);
+    const rows = bankRows(method, t);
     return (
       <div className="rounded-2xl bg-secondary/60 p-4 text-secondary-foreground">
         <div className="flex items-center gap-3">
@@ -1041,11 +1061,11 @@ function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.C
             onClick={() => {
               const text = rows.map((row) => `${row.label}: ${row.value}`).join("\n");
               navigator.clipboard.writeText(text);
-              toast.success("Bank details copied");
+              toast.success(t.bankCopied);
             }}
             className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-card text-sm font-semibold text-card-foreground"
           >
-            <Copy className="h-4 w-4" /> Copy all details
+            <Copy className="h-4 w-4" /> {t.copyAll}
           </button>
         )}
       </div>
@@ -1062,7 +1082,7 @@ function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.C
         </div>
         <div className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
           <span className={`truncate ${method.type === "wise" && href ? "" : "font-mono"}`}>
-            {method.type === "wise" && href ? "Pay with Wise" : method.value}
+            {method.type === "wise" && href ? t.payWithWise : method.value}
           </span>
           {copyable && (
             <button
@@ -1070,17 +1090,19 @@ function FinancialItem({ method, iconStyle }: { method: any; iconStyle?: React.C
                 e.preventDefault();
                 e.stopPropagation();
                 navigator.clipboard.writeText(method.value);
-                toast.success("Copied");
+                toast.success(t.copied);
               }}
               className="rounded-md p-1 hover:bg-card"
-              aria-label="Copy"
+              aria-label={t.copy}
             >
               <Copy className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
         {method.type === "wise" && method.account_holder?.trim() && (
-          <div className="mt-1 text-xs text-muted-foreground">Name: {method.account_holder}</div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {t.accountName(method.account_holder)}
+          </div>
         )}
         {method.note && <div className="mt-1 text-xs text-muted-foreground">{method.note}</div>}
       </div>
@@ -1113,6 +1135,7 @@ function CardBlock({
   btnRadius?: string;
   delay?: number;
 }) {
+  const t = useText();
   const radius = btnRadius || "rounded-2xl";
   const customStyle: React.CSSProperties = {};
   if (card.bg_color) customStyle.background = card.bg_color;
@@ -1196,7 +1219,7 @@ function CardBlock({
               className={`mt-3 inline-flex items-center gap-1 ${radius} px-3 py-2 text-xs font-semibold text-white shadow-soft`}
               style={accentStyle}
             >
-              <Megaphone className="h-3.5 w-3.5" /> {card.cta_label || "Learn more"}
+              <Megaphone className="h-3.5 w-3.5" /> {card.cta_label || t.learnMore}
             </a>
           )}
         </div>

@@ -710,7 +710,7 @@ function Footer() {
         <div className="flex flex-col items-center gap-1 sm:items-start">
           <div className="flex items-center gap-2.5">
             <MyTapCardLogo size="sm" showWordmark={false} />
-            <span>© 2026 MyTapCard. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} MyTapCard. All rights reserved.</span>
           </div>
           <p className="text-xs text-muted-foreground/80 sm:pl-9">
             Built by{" "}

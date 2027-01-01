@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useText } from "@/hooks/use-language";
 import { redirectWithFallback, waitForVerifiedAuthSession } from "@/lib/auth-session";
 import { getSafeOAuthNext } from "@/lib/oauth";
 
@@ -13,7 +14,8 @@ export const Route = createFileRoute("/auth/callback")({
 function AuthCallbackPage() {
   const navigate = useNavigate();
   const router = useRouter();
-  const [message, setMessage] = useState("Finishing Google sign-in…");
+  const t = useText();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -43,13 +45,13 @@ function AuthCallbackPage() {
         await router.invalidate();
 
         if (!active) return;
-        toast.success(next === "/settings" ? "Google connected" : "Signed in with Google");
+        toast.success(next === "/settings" ? t.googleConnected : t.googleSignedIn);
         await redirectWithFallback(() => navigate({ to: next as never, replace: true }), next);
       } catch (error) {
         if (!active) return;
         const fallback = next === "/settings" ? "/settings" : "/auth/login";
-        setMessage("Google sign-in could not be completed.");
-        toast.error(error instanceof Error ? error.message : "Google sign-in failed");
+        setFailed(true);
+        toast.error(error instanceof Error ? error.message : t.googleFailed);
         await navigate({ to: fallback as never, replace: true });
       }
     }
@@ -59,13 +61,17 @@ function AuthCallbackPage() {
     return () => {
       active = false;
     };
+    // The code in the address works only once, so this must not run again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, router]);
 
   return (
     <div className="grid min-h-screen place-items-center bg-background px-4 text-center">
       <div>
         <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <p className="text-sm text-muted-foreground">{message}</p>
+        <p className="text-sm text-muted-foreground">
+          {failed ? t.googleNotDone : t.googleFinishing}
+        </p>
       </div>
     </div>
   );

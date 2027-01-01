@@ -16,7 +16,7 @@
 
 **MyTapCard** is a full-featured digital card and identity solution designed for professionals, creators, and teams. Share your contact info, social presence, portfolio, and payment methods with a single tap or scan.
 
-Live production: [mytapcard.online](https://www.mytapcard.online)
+Live production: [mytapcard.space](https://mytapcard.space)
 
 ---
 

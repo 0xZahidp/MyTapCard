@@ -316,7 +316,7 @@ function DashboardPage() {
       </motion.section>
 
       {/* Domain Migration Warning */}
-      {!domainNoticeDismissed && (
+      {!domainNoticeDismissed && Date.now() < Date.parse("2027-01-22T00:00:00Z") && (
         <motion.section
           variants={itemVariants}
           aria-label="Domain notice"

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useText } from "@/hooks/use-language";
 import { AuthLink, AuthShell } from "@/components/auth/auth-shell";
 import { AuthField, friendlyAuthError, SubmitButton } from "@/components/auth/auth-fields";
 import { useAuth } from "@/hooks/use-auth";
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/auth/reset-password")({
 });
 
 function ResetPage() {
+  const t = useText();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const [password, setPassword] = useState("");
@@ -23,11 +25,11 @@ function ResetPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password.length < 6) {
-      setErrors({ password: "Use at least 6 characters" });
+      setErrors({ password: t.passwordTooShort });
       return;
     }
     if (password !== confirm) {
-      setErrors({ confirm: "The passwords don't match" });
+      setErrors({ confirm: t.passwordsDiffer });
       return;
     }
     setErrors({});
@@ -35,10 +37,10 @@ function ResetPage() {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      setErrors({ password: friendlyAuthError(error.message) });
+      setErrors({ password: friendlyAuthError(error.message, t) });
       return;
     }
-    toast.success("Password updated.");
+    toast.success(t.passwordUpdated);
     navigate({ to: "/dashboard" });
   }
 
@@ -46,40 +48,40 @@ function ResetPage() {
   if (!authLoading && !user) {
     return (
       <AuthShell
-        title="This link has expired"
-        subtitle="Reset links work once and only for a short time."
-        footer={<AuthLink to="/auth/login">Back to sign in</AuthLink>}
+        title={t.expiredTitle}
+        subtitle={t.expiredSubtitle}
+        footer={<AuthLink to="/auth/login">{t.backToSignIn}</AuthLink>}
       >
         <Button asChild variant="hero" size="lg" className="w-full">
-          <Link to="/auth/forgot-password">Get a new link</Link>
+          <Link to="/auth/forgot-password">{t.getNewLink}</Link>
         </Button>
       </AuthShell>
     );
   }
 
   return (
-    <AuthShell title="Set a new password" subtitle="You'll use it the next time you sign in.">
+    <AuthShell title={t.resetTitle} subtitle={t.resetSubtitle}>
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <AuthField
           id="password"
-          label="New password"
+          label={t.newPassword}
           type="password"
           autoComplete="new-password"
-          hint="At least 6 characters"
+          hint={t.atLeast6}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
         <AuthField
           id="confirm"
-          label="Type it again"
+          label={t.typeAgain}
           type="password"
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           error={errors.confirm}
         />
-        <SubmitButton loading={loading || authLoading}>Save password</SubmitButton>
+        <SubmitButton loading={loading || authLoading}>{t.savePassword}</SubmitButton>
       </form>
     </AuthShell>
   );

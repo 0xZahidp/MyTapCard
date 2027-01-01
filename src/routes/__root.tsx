@@ -4,12 +4,14 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { LoadingOverlayProvider } from "@/components/ui/loading-overlay";
 import { AuthProvider } from "@/hooks/use-auth";
+import { detectLanguage, isTranslated, LanguageProvider } from "@/hooks/use-language";
 import { ThemeProvider } from "@/hooks/use-theme";
 
 import { APP_FONTS_HREF } from "@/lib/fonts";
@@ -62,6 +64,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: () => ({ lang: detectLanguage() }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -193,8 +196,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
+  const lang = useRouterState({
+    select: ({ matches }) =>
+      isTranslated(matches[matches.length - 1]?.routeId)
+        ? ((matches[0]?.loaderData as { lang?: string } | undefined)?.lang ?? "en")
+        : "en",
+  });
   return (
-    <html lang="en">
+    <html lang={lang}>
       <head>
         <HeadContent />
       </head>
@@ -208,15 +217,18 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { lang } = Route.useLoaderData();
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <LoadingOverlayProvider>
-          <AuthProvider>
-            <Outlet />
-            <Toaster richColors position="top-center" />
-          </AuthProvider>
-        </LoadingOverlayProvider>
+        <LanguageProvider initial={lang}>
+          <LoadingOverlayProvider>
+            <AuthProvider>
+              <Outlet />
+              <Toaster richColors position="top-center" />
+            </AuthProvider>
+          </LoadingOverlayProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

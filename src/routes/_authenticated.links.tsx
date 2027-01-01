@@ -14,7 +14,7 @@ import { FolderPlus, Pencil, Plus, Sticker, Trash2, Type } from "lucide-react";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { moveItem } from "@/lib/reorder";
 import { savePositions, type MixedItem } from "@/lib/reorder-mixed";
-import { restoreItem } from "@/lib/restore-item";
+import { deleteGroupRows, restoreGroup, restoreItem } from "@/lib/restore-item";
 import { showUndo } from "@/lib/undo-toast";
 import { CardEditor, type CardRow } from "@/components/cards/card-editor";
 import { LinkAnalytics } from "@/components/analytics/link-analytics";
@@ -211,16 +211,30 @@ function LinksPage() {
       .eq("id", id);
     if (error) toast.error(error.message);
   }
+  /** Hides the group right away, deletes it, then offers to bring all of it back. */
   function deleteGroup(id: string) {
-    if (!confirm("Delete this group with its links and text cards? This can't be undone.")) return;
+    const index = groups.findIndex((g) => g.id === id);
+    setGroups((gs) => gs.filter((g) => g.id !== id));
+    setLinks((ls) => ls.filter((l) => l.group_id !== id));
+    setCards((cs) => cs.filter((c) => c.group_id !== id));
     saving.current = saving.current.then(async () => {
-      // The database removes the links by itself, but not the cards. They go first, so that
-      // none are left behind where nobody can see them.
-      const cardsResult = await supabase.from("link_cards").delete().eq("group_id", id);
-      const error =
-        cardsResult.error ?? (await supabase.from("link_groups").delete().eq("id", id)).error;
-      if (error) toast.error(`Couldn't delete the group: ${error.message}`);
-      await reload();
+      const { deleted, error } = await deleteGroupRows(id, index);
+      if (error) {
+        toast.error(`Couldn't delete the group: ${error}`);
+        // Some of it may be gone already, so put that back
+        const undone = await restoreGroup(deleted);
+        await reload();
+        if (!undone.error) return;
+      }
+      const count = deleted.links.length + deleted.cards.length;
+      showUndo(count ? `Group and ${count} item${count === 1 ? "" : "s"}` : "Group", () => {
+        const restored = saving.current.then(() => restoreGroup(deleted));
+        saving.current = restored.then(() => undefined);
+        return restored.then((result) => {
+          if (!result.error) window.dispatchEvent(new Event(LINKS_CHANGED));
+          return result;
+        });
+      });
     });
   }
   /** Hides the row right away, deletes it, then offers to bring it back. */
@@ -369,7 +383,12 @@ function LinksPage() {
                 checked={!g.hidden}
                 onCheckedChange={(v) => updateGroup(g.id, { hidden: !v })}
               />
-              <Button variant="ghost" size="icon" onClick={() => deleteGroup(g.id)}>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Delete group"
+                onClick={() => deleteGroup(g.id)}
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
