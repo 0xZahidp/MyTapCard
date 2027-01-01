@@ -694,6 +694,55 @@ export const DASHBOARD_BN: Record<string, string> = {
   "Set a username on your profile to preview.": "প্রিভিউ দেখতে প্রোফাইলে ইউজারনেম দিন।",
   "This is exactly what visitors will see.": "ভিজিটর ঠিক এটিই দেখবেন।",
 
+  // NFC
+  "This phone can write the tag for you. You don't need another app.":
+    "এই ফোন দিয়েই ট্যাগে লিখতে পারবেন। অন্য কোনো অ্যাপ লাগবে না।",
+  "Write to a tag": "ট্যাগে লিখুন",
+  "Anything that is already on the tag will be replaced.": "ট্যাগে আগে কিছু থাকলে তা মুছে যাবে।",
+  "Your tag is ready": "আপনার ট্যাগ তৈরি",
+  "That didn't work": "কাজটি হয়নি",
+  "Hold the tag against your phone": "ট্যাগটি ফোনের গায়ে ধরুন",
+  "Take the tag away, close this window and tap it once to try it.":
+    "ট্যাগটি সরিয়ে নিন, এই জানালা বন্ধ করুন, তারপর একবার ট্যাপ করে দেখুন।",
+  "Most phones read tags at the back, near the camera. Keep it still.":
+    "বেশিরভাগ ফোনে পেছনে, ক্যামেরার কাছে ধরতে হয়। নাড়াবেন না।",
+  "Write another tag": "আরেকটি ট্যাগে লিখুন",
+  "Chrome isn't allowed to use NFC. Tap the icon next to the web address, allow NFC and try again.":
+    "Chrome-এর NFC ব্যবহারের অনুমতি নেই। ঠিকানার পাশের আইকনে ট্যাপ করে NFC চালু করুন, তারপর আবার চেষ্টা করুন।",
+  "NFC is turned off. Turn it on in your phone's settings and try again.":
+    "NFC বন্ধ আছে। ফোনের সেটিংস থেকে চালু করে আবার চেষ্টা করুন।",
+  "This phone or this tag can't be used. Try another tag.":
+    "এই ফোন বা ট্যাগ দিয়ে হবে না। অন্য ট্যাগ দিয়ে দেখুন।",
+  "The tag moved too early, or it is locked. Hold it still and try again.":
+    "ট্যাগটি আগেই সরে গেছে, অথবা লক করা। স্থির রেখে আবার চেষ্টা করুন।",
+  "The tag couldn't be written. Please try again.": "ট্যাগে লেখা যায়নি। আবার চেষ্টা করুন।",
+  "Do you have an Android phone with NFC? Open this page there in Chrome, and it writes the tag for you.":
+    "NFC আছে এমন Android ফোন আছে? সেখানে Chrome-এ এই পেজ খুললে সরাসরি ট্যাগে লিখতে পারবেন।",
+  "With another app (also for iPhone)": "অন্য অ্যাপ দিয়ে (iPhone-এর জন্যও)",
+
+  // Install
+  "Tap the Share button of your browser (a square with an arrow).":
+    "ব্রাউজারের Share বাটনে ট্যাপ করুন (তীর চিহ্ন দেওয়া চারকোনা)।",
+  "Scroll down and tap Add to Home Screen.": "নিচে গিয়ে Add to Home Screen-এ ট্যাপ করুন।",
+  "Tap Add, open MyTapCard from your home screen and sign in once.":
+    "Add-এ ট্যাপ করুন, হোম স্ক্রিন থেকে MyTapCard খুলে একবার লগ ইন করুন।",
+  "Open this page in Chrome.": "এই পেজটি Chrome-এ খুলুন।",
+  "Tap the three dots at the top right.": "ওপরে ডানদিকের তিন ডটে ট্যাপ করুন।",
+  "Tap Add to Home screen, then Install.": "Add to Home screen, তারপর Install-এ ট্যাপ করুন।",
+  "Open this page in Chrome or Edge.": "এই পেজটি Chrome বা Edge-এ খুলুন।",
+  "Click the install icon at the right end of the address bar.":
+    "ঠিকানার ঘরের ডান পাশের ইনস্টল আইকনে ক্লিক করুন।",
+  "MyTapCard is being added to your device": "MyTapCard আপনার ডিভাইসে যোগ হচ্ছে",
+  "Add MyTapCard to your device": "আপনার ডিভাইসে MyTapCard যোগ করুন",
+  "It opens like an app and takes almost no space.": "অ্যাপের মতোই খুলবে, জায়গা প্রায় লাগে না।",
+  "Install the app": "অ্যাপ ইনস্টল করুন",
+  "Keep your card one tap away": "এক ট্যাপেই খুলুন আপনার কার্ড",
+  Install: "ইনস্টল",
+  "Don't show this again": "আর দেখাবেন না",
+  "Put MyTapCard on your home screen. On Android, hold the icon to show your QR code.":
+    "MyTapCard হোম স্ক্রিনে রাখুন। Android-এ আইকন চেপে ধরলে সরাসরি QR কোড দেখাতে পারবেন।",
+  "Show me how": "কীভাবে করব দেখান",
+
   // Printed card
   "Phone number saved to your account!": "ফোন নম্বর সেভ হয়েছে",
   "Failed to save phone number": "ফোন নম্বর সেভ হয়নি",

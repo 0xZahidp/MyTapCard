@@ -99,7 +99,8 @@ function AuthLayout() {
         if (cancelled) return;
         const nextUsername = ((data as any)?.username as string | null | undefined) ?? null;
 
-        if (nextUsername) return;
+        // The dashboard has its own guide for this
+        if (nextUsername || window.location.pathname === "/dashboard") return;
         const today = new Date().toISOString().slice(0, 10);
         const noticeKey = `username-missing-notice:${user.id}:${today}`;
         if (window.localStorage.getItem(noticeKey)) return;

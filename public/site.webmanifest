@@ -1,21 +1,55 @@
 {
-  "name": "MyTapCard — Digital Business Card & Contactless Identity",
+  "id": "/",
+  "name": "MyTapCard",
   "short_name": "MyTapCard",
-  "description": "Next-generation digital identity and contactless smart business card platform with QR and NFC sharing.",
-  "start_url": "/",
+  "description": "Your digital business card, shared with a link, QR code or NFC tap.",
+  "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#190D30",
   "theme_color": "#6D28D9",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
     },
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Show my QR code",
+      "short_name": "My QR",
+      "url": "/dashboard?qr=1",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Edit my links",
+      "short_name": "Links",
+      "url": "/links",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
