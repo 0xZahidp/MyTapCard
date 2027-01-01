@@ -111,16 +111,14 @@ const PLATFORM_LABELS = new Map(
 );
 
 /** Short name and detail for a link, as shown in lists. */
-export function describeLink(link: {
-  type: string;
-  platform: string | null;
-  value: string;
-  label?: string;
-}) {
+export function describeLink(
+  link: { type: string; platform: string | null; value: string; label?: string },
+  tr: (english: string) => string,
+) {
   const kind =
     (link.platform && PLATFORM_LABELS.get(link.platform)) || TYPE_LABELS[link.type] || "Link";
   return {
-    title: link.label?.trim() || kind,
+    title: link.label?.trim() || tr(kind),
     subtitle: link.value.trim().replace(/^https?:\/\/(www\.)?/i, ""),
   };
 }

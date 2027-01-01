@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/select";
 import { SortableRow, type RowControls } from "@/components/links/sortable-row";
 import { MessageSquareQuote, Megaphone, StickyNote, Sparkles } from "lucide-react";
+import { useTr } from "@/hooks/use-tr";
 
 export interface CardRow {
   id: string;
@@ -46,12 +47,13 @@ export function CardEditor({
   controls: RowControls;
   isPro?: boolean;
 }) {
+  const { tr } = useTr();
   const kind = KIND_OPTIONS.find((k) => k.value === card.kind) ?? KIND_OPTIONS[0];
   return (
     <SortableRow
       icon={<kind.icon className="h-4 w-4" />}
-      title={card.title?.trim() || kind.label}
-      subtitle={card.content.trim() || "Tap to write something"}
+      title={card.title?.trim() || tr(kind.label)}
+      subtitle={card.content.trim() || tr("Tap to write something")}
       shown={!card.hidden}
       onShownChange={(shown) => onChange(card.id, { hidden: !shown })}
       onDelete={() => onDelete(card.id)}
@@ -66,14 +68,14 @@ export function CardEditor({
             {KIND_OPTIONS.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 <span className="flex items-center gap-2">
-                  <o.icon className="h-3.5 w-3.5" /> {o.label}
+                  <o.icon className="h-3.5 w-3.5" /> {tr(o.label)}
                 </span>
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Input
-          placeholder="Title (optional)"
+          placeholder={tr("Title (optional)")}
           value={card.title ?? ""}
           onChange={(e) => onChange(card.id, { title: e.target.value || null })}
         />
@@ -81,14 +83,14 @@ export function CardEditor({
       <div className="mt-2 space-y-2">
         <Textarea
           rows={3}
-          placeholder={card.kind === "quote" ? "“Your quote here…”" : "Card content…"}
+          placeholder={card.kind === "quote" ? tr("“Your quote here…”") : tr("Card content…")}
           value={card.content}
           onChange={(e) => onChange(card.id, { content: e.target.value })}
         />
 
         {card.kind === "quote" && (
           <Input
-            placeholder="Author (optional)"
+            placeholder={tr("Author (optional)")}
             value={card.author ?? ""}
             onChange={(e) => onChange(card.id, { author: e.target.value || null })}
           />
@@ -97,13 +99,13 @@ export function CardEditor({
         {card.kind === "ad" && (
           <>
             <Input
-              placeholder="Image URL (optional)"
+              placeholder={tr("Image URL (optional)")}
               value={card.image_url ?? ""}
               onChange={(e) => onChange(card.id, { image_url: e.target.value || null })}
             />
             <div className="grid gap-2 sm:grid-cols-2">
               <Input
-                placeholder="Button label (optional)"
+                placeholder={tr("Button label (optional)")}
                 value={card.cta_label ?? ""}
                 onChange={(e) => onChange(card.id, { cta_label: e.target.value || null })}
               />
@@ -122,7 +124,8 @@ export function CardEditor({
             card.kind === "note" ||
             card.kind === "quote") && (
             <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              Background
+              {" "}
+              {tr("Background")}{" "}
               <input
                 type="color"
                 value={card.bg_color || "#1B3C53"}
@@ -134,7 +137,7 @@ export function CardEditor({
                   onClick={() => onChange(card.id, { bg_color: null })}
                   className="text-xs underline"
                 >
-                  Reset
+                  {tr("Reset")}
                 </button>
               )}
             </label>
@@ -143,10 +146,11 @@ export function CardEditor({
             className={`flex items-center gap-2 text-xs font-medium ${isPro ? "text-muted-foreground" : "text-muted-foreground/60"}`}
           >
             <span className="flex items-center gap-1">
-              Text
+              {" "}
+              {tr("Text")}{" "}
               {!isPro && (
                 <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
-                  PRO
+                  {tr("PRO")}
                 </span>
               )}
             </span>
@@ -162,7 +166,7 @@ export function CardEditor({
                 onClick={() => onChange(card.id, { text_color: null })}
                 className="text-xs underline"
               >
-                Reset
+                {tr("Reset")}
               </button>
             )}
           </label>

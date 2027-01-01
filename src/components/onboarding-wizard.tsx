@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { useTr } from "@/hooks/use-tr";
 
 interface OnboardingWizardProps {
   userId?: string;
@@ -37,6 +38,7 @@ export function OnboardingWizard({
   forceOpen = false,
   onClose,
 }: OnboardingWizardProps) {
+  const { tr } = useTr();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
@@ -110,21 +112,23 @@ export function OnboardingWizard({
     {
       icon: Sparkles,
       iconColor: "text-amber-500 bg-amber-500/10",
-      badge: "Step 1 of 4",
-      title: "Welcome to MyTapCard!",
-      subtitle: "Your digital identity, shared in a single tap.",
+      badge: tr("Step 1 of 4"),
+      title: tr("Welcome to MyTapCard!"),
+      subtitle: tr("Your digital identity, shared in a single tap."),
       content: (
         <div className="space-y-3 text-sm text-muted-foreground">
           <p>
-            MyTapCard replaces outdated paper business cards with a modern, interactive digital
-            profile that lives at your custom web link.
+            {tr(
+              "MyTapCard replaces outdated paper business cards with a modern, interactive digital profile that lives at your custom web link.",
+            )}
           </p>
           <div className="rounded-2xl border border-border bg-secondary/30 p-3.5 flex items-start gap-3">
             <CreditCard className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <div className="text-xs text-foreground/90">
-              <span className="font-semibold block">One Link for Everything:</span>
-              Share your contact info, social accounts, work portfolio, and payment methods all in
-              one place.
+              <span className="font-semibold block">{tr("One Link for Everything:")}</span>
+              {tr(
+                "Share your contact info, social accounts, work portfolio, and payment methods all in one place.",
+              )}
             </div>
           </div>
         </div>
@@ -133,28 +137,27 @@ export function OnboardingWizard({
     {
       icon: User,
       iconColor: "text-blue-500 bg-blue-500/10",
-      badge: "Step 2 of 4",
-      title: "Personalize Your Card",
-      subtitle: "Make your digital card unmistakably yours.",
+      badge: tr("Step 2 of 4"),
+      title: tr("Personalize Your Card"),
+      subtitle: tr("Make your digital card unmistakably yours."),
       content: (
         <div className="space-y-3 text-sm text-muted-foreground">
           <p>
-            Start by choosing your unique <strong>@username</strong>, adding your display name, and
-            uploading a high-res photo.
+            {tr("Start by choosing your own username, adding your name and uploading a photo.")}
           </p>
           <ul className="space-y-2 text-xs">
             <li className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               <span>
-                <strong>Built-in Photo Cropper:</strong> Rotate, zoom, and frame your avatar with
-                ease.
+                <strong>{tr("Built-in Photo Cropper:")}</strong>{" "}
+                {tr("Rotate, zoom, and frame your photo with ease.")}
               </span>
             </li>
             <li className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               <span>
-                <strong>Custom Bio:</strong> Use markdown formatting to highlight your role and
-                passions.
+                <strong>{tr("Custom Bio:")}</strong>{" "}
+                {tr("Make words bold or add a list to show what you do.")}
               </span>
             </li>
           </ul>
@@ -162,60 +165,63 @@ export function OnboardingWizard({
       ),
       actionButton: {
         to: "/profile",
-        label: "Edit Profile",
+        label: tr("Edit Profile"),
       },
     },
     {
       icon: Link2,
       iconColor: "text-purple-500 bg-purple-500/10",
-      badge: "Step 3 of 4",
-      title: "Add Links & Payments",
-      subtitle: "Connect all your channels in seconds.",
+      badge: tr("Step 3 of 4"),
+      title: tr("Add Links & Payments"),
+      subtitle: tr("Connect all your channels in seconds."),
       content: (
         <div className="space-y-3 text-sm text-muted-foreground">
-          <p>
-            Choose from over <strong>70+ native brand icons</strong> to connect your profiles with
-            direct action links.
-          </p>
+          <p>{tr("Add your profiles, phone and website. Most get their own icon.")}</p>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-xl border border-border bg-card p-2.5">
-              <span className="font-semibold block text-foreground">Social & Contact:</span>
-              WhatsApp, LinkedIn, Instagram, GitHub, Telegram, Email & Phone.
+              <span className="font-semibold block text-foreground">{tr("Social & Contact:")}</span>
+              {tr("WhatsApp, LinkedIn, Instagram, GitHub, Telegram, Email & Phone.")}
             </div>
             <div className="rounded-xl border border-border bg-card p-2.5">
-              <span className="font-semibold block text-foreground">Payments & Crypto:</span>
-              bKash, Nagad, Stripe, PayPal, Bitcoin, Ethereum, USDT.
+              <span className="font-semibold block text-foreground">
+                {tr("Payments & Crypto:")}
+              </span>
+              {tr("bKash, Nagad, Stripe, PayPal, Bitcoin, Ethereum, USDT.")}
             </div>
           </div>
         </div>
       ),
       actionButton: {
         to: "/links",
-        label: "Add Links",
+        label: tr("Add Links"),
       },
     },
     {
       icon: Smartphone,
       iconColor: "text-emerald-500 bg-emerald-500/10",
-      badge: "Step 4 of 4",
-      title: "Tap, Scan & Share!",
-      subtitle: "You're ready to share your identity anywhere.",
+      badge: tr("Step 4 of 4"),
+      title: tr("Tap, Scan & Share!"),
+      subtitle: tr("You're ready to share your identity anywhere."),
       content: (
         <div className="space-y-3 text-sm text-muted-foreground">
-          <p>Sharing your card takes just a second:</p>
+          <p>{tr("Sharing your card takes just a second:")}</p>
           <div className="space-y-2 text-xs">
             <div className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/30 p-2.5">
               <Smartphone className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <div>
-                <strong className="text-foreground">NFC Tap:</strong> Hold your card near an
-                iPhone (top) or Android (center) for instant 1-tap open.
+                <strong className="text-foreground">{tr("NFC Tap:")}</strong>{" "}
+                {tr(
+                  "Hold your card near an iPhone (top) or Android (center) for instant 1-tap open.",
+                )}
               </div>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/30 p-2.5">
               <QrCode className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <div>
-                <strong className="text-foreground">Quick QR:</strong> Open the QR modal from your
-                dashboard for in-person scanning without an app.
+                <strong className="text-foreground">{tr("Quick QR:")}</strong>{" "}
+                {tr(
+                  "Open the QR code from your dashboard. People scan it with their camera, no app needed.",
+                )}
               </div>
             </div>
           </div>
@@ -246,7 +252,7 @@ export function OnboardingWizard({
                   className={`h-1.5 rounded-full transition-all duration-300 ${
                     idx === step ? "w-6 bg-primary" : "w-1.5 bg-secondary-foreground/20"
                   }`}
-                  aria-label={`Go to step ${idx + 1}`}
+                  aria-label={tr("Go to step {number}", { number: idx + 1 })}
                 />
               ))}
             </div>
@@ -295,7 +301,7 @@ export function OnboardingWizard({
               onClick={() => setStep((s) => s - 1)}
               className="text-xs gap-1"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back
+              <ArrowLeft className="h-3.5 w-3.5" /> {tr("Back")}
             </Button>
           ) : (
             <button
@@ -303,7 +309,7 @@ export function OnboardingWizard({
               onClick={handleClose}
               className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
-              Skip tour
+              {tr("Skip tour")}
             </button>
           )}
 
@@ -316,7 +322,7 @@ export function OnboardingWizard({
                 onClick={() => setStep((s) => s + 1)}
                 className="text-xs gap-1"
               >
-                Next <ArrowRight className="h-3.5 w-3.5" />
+                {tr("Next")} <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             ) : (
               <Button
@@ -326,7 +332,7 @@ export function OnboardingWizard({
                 onClick={handleFinish}
                 className="text-xs gap-1"
               >
-                Get Started <ArrowRight className="h-3.5 w-3.5" />
+                {tr("Get Started")} <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             )}
           </div>

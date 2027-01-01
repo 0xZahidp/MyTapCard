@@ -280,6 +280,18 @@ export type Database = {
         };
         Relationships: [];
       };
+      account_settings: {
+        Row: { language: string; user_id: string; weekly_email: boolean };
+        Insert: { language?: string; user_id: string; weekly_email?: boolean };
+        Update: { language?: string; user_id?: string; weekly_email?: boolean };
+        Relationships: [];
+      };
+      weekly_emails: {
+        Row: { sent_at: string; user_id: string; week_end: string };
+        Insert: { sent_at?: string; user_id: string; week_end: string };
+        Update: { sent_at?: string; user_id?: string; week_end?: string };
+        Relationships: [];
+      };
       pro_reminders: {
         Row: { pro_until: string; sent_at: string; user_id: string };
         Insert: { pro_until: string; sent_at?: string; user_id: string };
@@ -362,6 +374,7 @@ export type Database = {
           updated_at: string;
           username: string | null;
           verified_badge_enabled: boolean;
+          owner_id: string;
         };
         Insert: {
           accent_color?: string;
@@ -494,6 +507,22 @@ export type Database = {
       approve_pro_request:
         | { Args: { _request_id: string }; Returns: undefined }
         | { Args: { _days?: number; _request_id: string }; Returns: undefined };
+      create_card: { Args: { _name: string }; Returns: string };
+      delete_card: { Args: { _card_id: string }; Returns: undefined };
+      weekly_card_totals: {
+        Args: { _week_end: string };
+        Returns: {
+          owner_id: string;
+          card_id: string;
+          display_name: string | null;
+          username: string | null;
+          language: string;
+          views: number;
+          taps: number;
+          saves: number;
+          views_before: number;
+        }[];
+      };
       cancel_pro_request: { Args: { _request_id: string }; Returns: undefined };
       expire_pro_users: { Args: never; Returns: undefined };
       extend_pro_request: {

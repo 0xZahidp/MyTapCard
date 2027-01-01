@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { Switch } from "@/components/ui/switch";
-import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { useProStatus } from "@/hooks/use-pro";
 import { supabase } from "@/integrations/supabase/client";
 import { useAutosave } from "@/lib/autosave";
@@ -25,6 +25,7 @@ import { isBankType, missingDetails, PAYMENT_GROUPS, PAYMENT_LABELS } from "@/li
 import { moveItem } from "@/lib/reorder";
 import { restoreMethod } from "@/lib/restore-item";
 import { showUndo } from "@/lib/undo-toast";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/financial")({
   head: () => ({ meta: [{ title: "Financial — MyTapCard" }] }),
@@ -35,7 +36,8 @@ export const Route = createFileRoute("/_authenticated/financial")({
 const METHODS_CHANGED = "mytapcard:methods-changed";
 
 function FinancialPage() {
-  const { user } = useAuth();
+  const { tr } = useTr();
+  const { cardId } = useCard();
   const { isPro, loading: proLoading } = useProStatus();
   const [profile, setProfile] = useState<any>(null);
   const [methods, setMethods] = useState<Method[]>([]);
@@ -49,18 +51,18 @@ function FinancialPage() {
   );
 
   async function reload() {
-    if (!user) return;
     // Otherwise the rows from the database would replace what was just typed
     if (!(await autosave.flush())) return;
     const [{ data: p }, { data: m, error }] = await Promise.all([
       supabase
         .from("profiles")
         .select("financial_enabled, financial_title")
-        .eq("id", user.id)
+        .eq("id", cardId)
         .maybeSingle(),
-      supabase.from("financial_methods").select("*").eq("user_id", user.id).order("position"),
+      supabase.from("financial_methods").select("*").eq("user_id", cardId).order("position"),
     ]);
-    if (error) toast.error(`Couldn't load your payment methods: ${error.message}`);
+    if (error)
+      toast.error(tr("Couldn't load your payment methods: {error}", { error: error.message }));
     else setMethods((m ?? []) as Method[]);
     setProfile(p);
     setLoading(false);
@@ -69,22 +71,20 @@ function FinancialPage() {
     reload();
     window.addEventListener(METHODS_CHANGED, reload);
     return () => window.removeEventListener(METHODS_CHANGED, reload);
-  }, [user]);
+  }, [cardId]);
 
   async function updateProfile(patch: any) {
-    if (!user) return;
     setProfile({ ...profile, ...patch });
-    const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
+    const { error } = await supabase.from("profiles").update(patch).eq("id", cardId);
     if (error) toast.error(error.message);
   }
 
   async function addMethod(type: string) {
-    if (!user) return;
     setAdding(true);
     const { data, error } = await supabase
       .from("financial_methods")
       .insert({
-        user_id: user.id,
+        user_id: cardId,
         type,
         label: "",
         value: "",
@@ -113,11 +113,11 @@ function FinancialPage() {
     setMethods((ms) => ms.filter((m) => m.id !== method.id));
     const { error } = await supabase.from("financial_methods").delete().eq("id", method.id);
     if (error) {
-      toast.error(`Couldn't delete it: ${error.message}`);
+      toast.error(tr("Couldn't delete it: {error}", { error: error.message }));
       await reload();
       return;
     }
-    showUndo("Payment method", async () => {
+    showUndo(tr, "Payment method", async () => {
       const result = await restoreMethod(method, index);
       if (!result.error) window.dispatchEvent(new Event(METHODS_CHANGED));
       return result;
@@ -130,12 +130,14 @@ function FinancialPage() {
     return (
       <div className="rounded-3xl border border-border bg-card p-10 text-center shadow-soft">
         <Crown className="mx-auto h-10 w-10 text-primary" />
-        <h1 className="mt-3 text-2xl font-bold">Financial is a Pro feature</h1>
+        <h1 className="mt-3 text-2xl font-bold">{tr("Financial is a Pro feature")}</h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          Upgrade to Pro to get paid by bank transfer, bKash, Nagad, Wise, PayPal, crypto and more.
+          {tr(
+            "Upgrade to Pro to get paid by bank transfer, bKash, Nagad, Wise, PayPal, crypto and more.",
+          )}
         </p>
         <Button asChild variant="hero" className="mt-5">
-          <Link to="/subscription">See Pro</Link>
+          <Link to="/subscription">{tr("See Pro")}</Link>
         </Button>
       </div>
     );
@@ -145,14 +147,16 @@ function FinancialPage() {
     <div className="space-y-5">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Financial</h1>
-          <p className="mt-1 text-muted-foreground">Let visitors pay you from your card.</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">{tr("Financial")}</h1>
+          <p className="mt-1 text-muted-foreground">{tr("Let visitors pay you from your card.")}</p>
         </div>
         <div className="pt-2 text-sm" aria-live="polite">
-          {autosave.state === "saving" && <span className="text-muted-foreground">Saving…</span>}
+          {autosave.state === "saving" && (
+            <span className="text-muted-foreground">{tr("Saving…")}</span>
+          )}
           {autosave.state === "saved" && (
             <span className="inline-flex items-center gap-1 text-muted-foreground">
-              <Check className="h-4 w-4" /> Saved
+              <Check className="h-4 w-4" /> {tr("Saved")}
             </span>
           )}
           {autosave.state === "failed" && (
@@ -161,7 +165,7 @@ function FinancialPage() {
               className="font-medium text-destructive underline"
               onClick={() => autosave.flush()}
             >
-              Not saved. Try again
+              {tr("Not saved. Try again")}
             </button>
           )}
         </div>
@@ -170,9 +174,9 @@ function FinancialPage() {
       <section className="rounded-3xl border border-border bg-card p-5 shadow-soft">
         <label className="flex items-center justify-between gap-4">
           <span>
-            <span className="block font-medium">Show on my card</span>
+            <span className="block font-medium">{tr("Show on my card")}</span>
             <span className="block text-sm text-muted-foreground">
-              Anyone who opens your card can see these details.
+              {tr("Anyone who opens your card can see these details.")}
             </span>
           </span>
           <Switch
@@ -182,13 +186,13 @@ function FinancialPage() {
         </label>
         {profile?.financial_enabled && (
           <div className="mt-4 space-y-1.5">
-            <Label htmlFor="title">Section title</Label>
+            <Label htmlFor="title">{tr("Section title")}</Label>
             <Input
               id="title"
               value={profile?.financial_title ?? ""}
               onChange={(e) => setProfile({ ...profile, financial_title: e.target.value })}
               onBlur={(e) => updateProfile({ financial_title: e.target.value })}
-              placeholder="Send a payment"
+              placeholder={tr("Send a payment")}
             />
           </div>
         )}
@@ -197,12 +201,12 @@ function FinancialPage() {
       {methods.length === 0 ? (
         <div className="rounded-3xl border-2 border-dashed border-border bg-card/50 p-10 text-center">
           <Wallet className="mx-auto h-8 w-8 text-muted-foreground" />
-          <h2 className="mt-2 text-lg font-semibold">No payment methods yet</h2>
+          <h2 className="mt-2 text-lg font-semibold">{tr("No payment methods yet")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add a bank account, bKash, Wise, PayPal and more.
+            {tr("Add a bank account, bKash, Wise, PayPal and more.")}
           </p>
           <Button variant="hero" className="mt-4" onClick={() => setPicking(true)}>
-            <Plus /> Add payment method
+            <Plus /> {tr("Add payment method")}
           </Button>
         </div>
       ) : (
@@ -236,7 +240,7 @@ function FinancialPage() {
             />
           ))}
           <Button variant="hero" className="w-full" onClick={() => setPicking(true)}>
-            <Plus /> Add payment method
+            <Plus /> {tr("Add payment method")}
           </Button>
         </div>
       )}
@@ -244,12 +248,14 @@ function FinancialPage() {
       <Dialog open={picking} onOpenChange={setPicking}>
         <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-left">Add payment method</DialogTitle>
-            <DialogDescription className="text-left">How do you want to be paid?</DialogDescription>
+            <DialogTitle className="text-left">{tr("Add payment method")}</DialogTitle>
+            <DialogDescription className="text-left">
+              {tr("How do you want to be paid?")}
+            </DialogDescription>
           </DialogHeader>
           {PAYMENT_GROUPS.map((group) => (
             <section key={group.title}>
-              <h3 className="mb-2 text-sm font-semibold">{group.title}</h3>
+              <h3 className="mb-2 text-sm font-semibold">{tr(group.title)}</h3>
               <div className="grid grid-cols-2 gap-2">
                 {group.types.map((type) => (
                   <button
@@ -259,7 +265,7 @@ function FinancialPage() {
                     onClick={() => addMethod(type.value)}
                     className="flex min-h-14 items-center gap-2.5 rounded-xl border border-border p-2 text-left text-sm font-medium transition-smooth hover:border-primary/40 hover:bg-secondary/50 disabled:opacity-60"
                   >
-                    <PaymentIcon type={type.value} /> {type.label}
+                    <PaymentIcon type={type.value} /> {tr(type.label)}
                   </button>
                 ))}
               </div>
@@ -286,7 +292,8 @@ function MethodCard({
   onDelete: () => void;
   reorder: React.ReactNode;
 }) {
-  const typeLabel = PAYMENT_LABELS[method.type] ?? method.type;
+  const { tr } = useTr();
+  const typeLabel = tr(PAYMENT_LABELS[method.type] ?? method.type);
   const title = method.label || (isBankType(method.type) && method.bank_name?.trim()) || typeLabel;
   const missing = missingDetails(method);
 
@@ -306,7 +313,7 @@ function MethodCard({
             <span
               className={`block truncate text-sm ${missing.length ? "text-destructive" : "text-muted-foreground"}`}
             >
-              {missing.length ? `Add ${missing[0]}` : method.value}
+              {missing.length ? tr("Add {item}", { item: tr(missing[0]) }) : method.value}
             </span>
           </span>
           <ChevronDown
@@ -314,7 +321,7 @@ function MethodCard({
           />
         </button>
         <Switch
-          aria-label={`Show ${title} on my card`}
+          aria-label={tr("Show {name} on my card", { name: title })}
           checked={!method.hidden}
           onCheckedChange={(v) => onChange({ hidden: !v })}
         />
@@ -323,8 +330,8 @@ function MethodCard({
         <div className="border-t border-border p-4">
           {missing.length > 0 && (
             <p className="mb-4 rounded-xl bg-secondary/60 px-3 py-2 text-sm">
-              Still needed: {missing.join(", ")}.
-              {!method.value.trim() && " It stays off your card until then."}
+              {tr("Still needed: {items}.", { items: missing.map((item) => tr(item)).join(", ") })}{" "}
+              {!method.value.trim() && tr("It stays off your card until then.")}
             </p>
           )}
           <MethodForm method={method} onChange={onChange} />
@@ -333,7 +340,7 @@ function MethodCard({
             className="mt-3 text-destructive hover:text-destructive"
             onClick={onDelete}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {tr("Delete")}
           </Button>
         </div>
       )}

@@ -11,6 +11,7 @@ import {
   swiftProblem,
   wiseLink,
 } from "@/lib/payment-methods";
+import { useTr } from "@/hooks/use-tr";
 
 export interface Method {
   id: string;
@@ -45,6 +46,7 @@ const VALUE_FIELD: Record<string, { label: string; placeholder: string }> = {
 type Change = (patch: Partial<Method>) => void;
 
 export function MethodForm({ method, onChange }: { method: Method; onChange: Change }) {
+  const { tr } = useTr();
   const bank = isBankType(method.type);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -57,8 +59,8 @@ export function MethodForm({ method, onChange }: { method: Method; onChange: Cha
       ) : (
         <Field
           wide
-          label={VALUE_FIELD[method.type]?.label ?? "Payment details"}
-          placeholder={VALUE_FIELD[method.type]?.placeholder}
+          label={tr(VALUE_FIELD[method.type]?.label ?? "Payment details")}
+          placeholder={tr(VALUE_FIELD[method.type]?.placeholder ?? "")}
           value={method.value}
           onChange={(value) => onChange({ value })}
         />
@@ -67,17 +69,19 @@ export function MethodForm({ method, onChange }: { method: Method; onChange: Cha
       <Field
         wide
         optional
-        label="Name on your card"
-        placeholder="e.g. Personal, Shop, Tips"
+        label={tr("Name on your card")}
+        placeholder={tr("e.g. Personal, Shop, Tips")}
         value={method.label}
         onChange={(label) => onChange({ label })}
       />
       <NoteField value={method.note ?? ""} onChange={(note) => onChange({ note })} />
       <label className="flex items-center justify-between gap-4 rounded-xl bg-secondary/40 px-3 py-2.5 sm:col-span-2">
         <span>
-          <span className="block text-sm font-medium">Copy buttons</span>
+          <span className="block text-sm font-medium">{tr("Copy buttons")}</span>
           <span className="block text-xs text-muted-foreground">
-            Visitors can copy {bank ? "each detail" : "this"} with one tap.
+            {bank
+              ? tr("Visitors can copy each detail with one tap.")
+              : tr("Visitors can copy this with one tap.")}
           </span>
         </span>
         <Switch checked={method.copyable} onCheckedChange={(copyable) => onChange({ copyable })} />
@@ -87,13 +91,14 @@ export function MethodForm({ method, onChange }: { method: Method; onChange: Cha
 }
 
 function BankFields({ method, onChange }: { method: Method; onChange: Change }) {
+  const { tr } = useTr();
   const id = useId();
   const local = method.type === "bank_bd";
   return (
     <>
       <div
         role="group"
-        aria-label="Where is the account?"
+        aria-label={tr("Where is the account?")}
         className="grid grid-cols-2 gap-1 rounded-xl bg-secondary/60 p-1 sm:col-span-2"
       >
         {[
@@ -107,14 +112,15 @@ function BankFields({ method, onChange }: { method: Method; onChange: Change }) 
             onClick={() => method.type !== type && onChange({ type })}
             className={`h-10 rounded-lg text-sm font-medium transition-smooth ${method.type === type ? "bg-card text-foreground shadow-soft" : "text-muted-foreground"}`}
           >
-            {name}
+            {" "}
+            {tr(name)}{" "}
           </button>
         ))}
       </div>
 
       {local ? (
         <div className="space-y-1.5 sm:col-span-2">
-          <Label htmlFor={`${id}-bank`}>Bank</Label>
+          <Label htmlFor={`${id}-bank`}>{tr("Bank")}</Label>
           <BankPicker
             id={`${id}-bank`}
             value={method.bank_name ?? ""}
@@ -124,39 +130,39 @@ function BankFields({ method, onChange }: { method: Method; onChange: Change }) 
       ) : (
         <Field
           wide
-          label="Bank name and country"
-          placeholder="e.g. Barclays, United Kingdom"
+          label={tr("Bank name and country")}
+          placeholder={tr("e.g. Barclays, United Kingdom")}
           value={method.bank_name}
           onChange={(bank_name) => onChange({ bank_name })}
         />
       )}
       <Field
-        label="Account holder"
-        placeholder="Exactly as the bank has it"
+        label={tr("Account holder")}
+        placeholder={tr("Exactly as the bank has it")}
         value={method.account_holder}
         onChange={(account_holder) => onChange({ account_holder })}
       />
       <Field
         mono
-        label={local ? "Account number" : "IBAN or account number"}
-        placeholder={local ? "Full number, not the card number" : "e.g. GB29 NWBK 6016 ..."}
+        label={local ? tr("Account number") : tr("IBAN or account number")}
+        placeholder={local ? tr("Full number, not the card number") : tr("e.g. GB29 NWBK 6016 ...")}
         value={method.value}
         problem={local ? null : ibanProblem(method.value)}
         onChange={(value) => onChange({ value })}
       />
       <Field
         optional={!local}
-        label="Branch"
-        placeholder={local ? "e.g. Dhanmondi" : "Branch name or address"}
+        label={tr("Branch")}
+        placeholder={local ? tr("e.g. Dhanmondi") : tr("Branch name or address")}
         value={method.branch_name}
         onChange={(branch_name) => onChange({ branch_name })}
       />
       <Field
         mono
         optional={!local}
-        label={local ? "Routing number" : "Routing or sort code"}
-        placeholder={local ? "9 digits" : "Needed in the US, UK and Canada"}
-        help={local ? "It's printed at the bottom of your cheques." : undefined}
+        label={local ? tr("Routing number") : tr("Routing or sort code")}
+        placeholder={local ? tr("9 digits") : tr("Needed in the US, UK and Canada")}
+        help={local ? tr("It's printed at the bottom of your cheques.") : undefined}
         value={method.routing_number}
         problem={local ? routingProblem(method.routing_number) : null}
         onChange={(routing_number) => onChange({ routing_number })}
@@ -165,9 +171,9 @@ function BankFields({ method, onChange }: { method: Method; onChange: Change }) 
         wide
         mono
         optional={local}
-        label="SWIFT / BIC code"
-        placeholder="8 or 11 letters and numbers"
-        help={local ? "Only needed for money from abroad. Ask your bank for it." : undefined}
+        label={tr("SWIFT / BIC code")}
+        placeholder={tr("8 or 11 letters and numbers")}
+        help={local ? tr("Only needed for money from abroad. Ask your bank for it.") : undefined}
         value={method.swift_code}
         problem={swiftProblem(method.swift_code, local ? "BD" : undefined)}
         onChange={(swift_code) => onChange({ swift_code: swift_code.toUpperCase() })}
@@ -177,16 +183,19 @@ function BankFields({ method, onChange }: { method: Method; onChange: Change }) 
 }
 
 function WiseFields({ method, onChange }: { method: Method; onChange: Change }) {
+  const { tr } = useTr();
   return (
     <>
       <Field
         wide
-        label="Wise link, Wisetag or email"
-        placeholder="Paste your link from the Wise app"
+        label={tr("Wise link, Wisetag or email")}
+        placeholder={tr("Paste your link from the Wise app")}
         help={
           method.value && wiseLink(method.value)
-            ? "Visitors get a button that opens Wise."
-            : "With a link, visitors get a button that opens Wise. In the Wise app, open Payments, then Your Wisetag."
+            ? tr("Visitors get a button that opens Wise.")
+            : tr(
+                "With a link, visitors get a button that opens Wise. In the Wise app, open Payments, then Your Wisetag.",
+              )
         }
         value={method.value}
         onChange={(value) => onChange({ value })}
@@ -194,8 +203,8 @@ function WiseFields({ method, onChange }: { method: Method; onChange: Change }) 
       <Field
         wide
         optional
-        label="Name on your Wise account"
-        placeholder="So people know it's you"
+        label={tr("Name on your Wise account")}
+        placeholder={tr("So people know it's you")}
         value={method.account_holder}
         onChange={(account_holder) => onChange({ account_holder })}
       />
@@ -205,12 +214,13 @@ function WiseFields({ method, onChange }: { method: Method; onChange: Change }) 
 
 /** Saved as +880..., however it was typed. */
 function MobileNumber({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { tr } = useTr();
   const id = useId();
   const compact = value.replace(/[^\d+]/g, "");
   const local = compact.startsWith("+880") ? compact.slice(4) : compact;
   return (
     <div className="space-y-1.5 sm:col-span-2">
-      <Label htmlFor={id}>Mobile number</Label>
+      <Label htmlFor={id}>{tr("Mobile number")}</Label>
       <div className="flex">
         <span className="grid place-items-center rounded-l-md border border-r-0 border-input bg-secondary/50 px-3 text-sm text-muted-foreground">
           +880
@@ -236,16 +246,17 @@ function MobileNumber({ value, onChange }: { value: string; onChange: (value: st
 }
 
 function NoteField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { tr } = useTr();
   const id = useId();
   return (
     <div className="space-y-1.5 sm:col-span-2">
       <Label htmlFor={id}>
-        Note <Optional />
+        {tr("Note")} <Optional />
       </Label>
       <Textarea
         id={id}
         rows={2}
-        placeholder="e.g. Write your name as the reference"
+        placeholder={tr("e.g. Write your name as the reference")}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -253,7 +264,10 @@ function NoteField({ value, onChange }: { value: string; onChange: (value: strin
   );
 }
 
-const Optional = () => <span className="font-normal text-muted-foreground">(optional)</span>;
+function Optional() {
+  const { tr } = useTr();
+  return <span className="font-normal text-muted-foreground">{tr("(optional)")}</span>;
+}
 
 function Field({
   label,
@@ -276,8 +290,9 @@ function Field({
   wide?: boolean;
   mono?: boolean;
 }) {
+  const { tr } = useTr();
   const id = useId();
-  const hint = problem || help;
+  const hint = problem ? tr(problem) : help;
   return (
     <div className={`space-y-1.5 ${wide ? "sm:col-span-2" : ""}`}>
       <Label htmlFor={id}>

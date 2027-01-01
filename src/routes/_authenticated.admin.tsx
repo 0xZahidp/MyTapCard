@@ -97,10 +97,7 @@ function AdminHome({ myId }: { myId: string }) {
     const [profiles, reqs, refs, roles, ways, intl] = await Promise.all([
       supabase
         .from("profiles")
-        .select(
-          "id, display_name, username, is_pro, pro_until, created_at, referral_code, referred_by" as any,
-          { count: "exact" },
-        )
+        .select("*", { count: "exact" })
         .order("created_at", { ascending: false })
         .limit(1000),
       supabase
@@ -125,9 +122,11 @@ function AdminHome({ myId }: { myId: string }) {
     ]);
     // A part that fails keeps what it showed before, and is named at the top of the page
     if (!profiles.error) {
-      const rows = (profiles.data ?? []) as unknown as UserRow[];
-      setUsers(rows);
-      setTotalUsers(profiles.count ?? rows.length);
+      const all = profiles.data ?? [];
+      // One row for each person: extra cards belong to the first one
+      const rows = all.filter((row) => !row.owner_id || row.owner_id === row.id);
+      setUsers(rows as unknown as UserRow[]);
+      setTotalUsers((profiles.count ?? all.length) - (all.length - rows.length));
     }
     if (!reqs.error) setRequests((reqs.data ?? []) as unknown as ReqRow[]);
     if (!intl.error) setPayments((intl.data ?? []) as unknown as IntlPaymentRow[]);

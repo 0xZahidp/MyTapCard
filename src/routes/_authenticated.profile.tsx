@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { isMissingColumn } from "@/lib/missing-column";
@@ -6,6 +6,7 @@ import { z } from "zod";
 import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { useProStatus } from "@/hooks/use-pro";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,7 @@ import {
   Upload,
   Phone,
 } from "lucide-react";
+import { ConfirmDialog, type Confirmation } from "@/components/admin/confirm-dialog";
 import { compressImage } from "@/lib/image";
 import { ImageCropDialog } from "@/components/image-crop-dialog";
 import {
@@ -41,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({ meta: [{ title: "Profile — MyTapCard" }] }),
@@ -79,7 +82,11 @@ interface Profile {
 }
 
 function ProfilePage() {
+  const { tr } = useTr();
   const { user } = useAuth();
+  const { cardId, isMainCard, reloadCards } = useCard();
+  const navigate = useNavigate();
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const { isPro, isTrial, loading: proLoading } = useProStatus();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [savedProfile, setSavedProfile] = useState<Profile | null>(null);
@@ -99,17 +106,12 @@ function ProfilePage() {
   useGlobalLoading(saving || savingUsername || uploading, "profile-actions");
 
   useEffect(() => {
-    if (!user) return;
     Promise.all([
-      supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle(),
+      supabase.from("profiles").select("*").eq("id", cardId).maybeSingle(),
       supabase
         .from("links")
         .select("id, value")
-        .eq("user_id", user.id)
+        .eq("user_id", cardId)
         .eq("type", "phone")
         .maybeSingle(),
     ]).then(([profileRes, linkRes]) => {
@@ -131,7 +133,7 @@ function ProfilePage() {
       }
       setLoading(false);
     });
-  }, [user]);
+  }, [cardId]);
 
   const phoneDirty = phone !== savedPhone;
   const hasUnsavedChanges =
@@ -150,11 +152,11 @@ function ProfilePage() {
   }, [hasUnsavedChanges]);
 
   async function save() {
-    if (!profile || !user) return;
+    if (!profile) return;
     if (profile.username) {
       const error = getUsernameError(profile.username, isPro);
       if (error) {
-        toast.error(error);
+        toast.error(tr(error));
         return;
       }
     }
@@ -178,7 +180,7 @@ function ProfilePage() {
       supabase
         .from("profiles")
         .update(values as any)
-        .eq("id", user.id);
+        .eq("id", cardId);
     let { error } = await update({ ...details, ...job });
     // Until the SQL for job title and company has been run, save everything else
     const jobSkipped = isMissingColumn(error);
@@ -193,7 +195,7 @@ function ProfilePage() {
           const { data: newLink } = await supabase
             .from("links")
             .insert({
-              user_id: user.id,
+              user_id: cardId,
               type: "phone",
               label: "Phone",
               value: phone.trim(),
@@ -212,7 +214,7 @@ function ProfilePage() {
 
     setSaving(false);
     if (error) {
-      toast.error(getProfileSaveError(error));
+      toast.error(tr(getProfileSaveError(error)));
       return;
     }
     if (jobSkipped && (job.job_title || job.company)) {
@@ -221,18 +223,19 @@ function ProfilePage() {
         job_title: current?.job_title ?? null,
         company: current?.company ?? null,
       }));
-      toast.warning("Saved, except job title and company. Those aren't available yet.");
+      toast.warning(tr("Saved, except job title and company. Those aren't available yet."));
       return;
     }
     setSavedProfile({ ...profile });
-    toast.success("Profile saved");
+    void reloadCards();
+    toast.success(tr("Profile saved"));
   }
 
   async function saveUsername() {
-    if (!profile || !user || !usernameDirty) return;
+    if (!profile || !usernameDirty) return;
     const errorMessage = getUsernameError(profile.username ?? "", isPro);
     if (errorMessage) {
-      toast.error(errorMessage);
+      toast.error(tr(errorMessage));
       return;
     }
 
@@ -240,26 +243,27 @@ function ProfilePage() {
     const { error } = await supabase
       .from("profiles")
       .update({ username: profile.username } as any)
-      .eq("id", user.id);
+      .eq("id", cardId);
     setSavingUsername(false);
 
     if (error) {
-      toast.error(getProfileSaveError(error));
+      toast.error(tr(getProfileSaveError(error)));
       return;
     }
 
     setSavedProfile((current) => (current ? { ...current, username: profile.username } : current));
-    toast.success("Username saved");
+    void reloadCards();
+    toast.success(tr("Username saved"));
   }
 
   function handleFileSelected(file: File) {
-    if (!user || !profile) return;
+    if (!profile) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image");
+      toast.error(tr("Please choose an image"));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("Image is too large (max 10MB)");
+      toast.error(tr("Image is too large (max 10MB)"));
       return;
     }
     const url = URL.createObjectURL(file);
@@ -279,7 +283,11 @@ function ProfilePage() {
     if (!user || !profile) return;
     setUploading(true);
     try {
-      const blob = await compressImage(croppedBlob, { maxSize: 512, quality: 0.85, mime: "image/webp" });
+      const blob = await compressImage(croppedBlob, {
+        maxSize: 512,
+        quality: 0.85,
+        mime: "image/webp",
+      });
       const path = `${user.id}/avatar-${Date.now()}.webp`;
       const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, {
         contentType: "image/webp",
@@ -293,31 +301,41 @@ function ProfilePage() {
       const { error } = await supabase
         .from("profiles")
         .update({ avatar_url: url })
-        .eq("id", user.id);
+        .eq("id", cardId);
       if (error) throw error;
       setSavedProfile((current) => (current ? { ...current, avatar_url: url } : current));
-      toast.success(`Photo updated (${(blob.size / 1024).toFixed(0)} KB)`);
+      void reloadCards();
+      toast.success(tr("Photo updated"));
     } catch (e: any) {
-      toast.error(e.message ?? "Upload failed");
+      toast.error(e.message ?? tr("Upload failed"));
     } finally {
       setUploading(false);
     }
   }
 
   async function removeAvatar() {
-    if (!user || !profile) return;
+    if (!profile) return;
     setProfile({ ...profile, avatar_url: null });
-    const { error } = await supabase
-      .from("profiles")
-      .update({ avatar_url: null })
-      .eq("id", user.id);
+    const { error } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", cardId);
     if (error) {
       setProfile(profile);
       toast.error(error.message);
       return;
     }
     setSavedProfile((current) => (current ? { ...current, avatar_url: null } : current));
-    toast.success("Photo removed");
+    void reloadCards();
+    toast.success(tr("Photo removed"));
+  }
+
+  async function deleteCard() {
+    const { error } = await supabase.rpc("delete_card", { _card_id: cardId });
+    if (error) {
+      toast.error(tr(error.message));
+      return;
+    }
+    toast.success(tr("Card deleted"));
+    await reloadCards();
+    void navigate({ to: "/dashboard" });
   }
 
   function formatBio(kind: "bold" | "italic" | "link" | "list" | "quote" | "heading") {
@@ -349,7 +367,7 @@ function ProfilePage() {
   }
 
   if (loading || proLoading) return <PageLoader />;
-  if (!profile) return <div>No profile</div>;
+  if (!profile) return <div>{tr("No profile")}</div>;
 
   const publicUrl = savedProfile?.username
     ? `${window.location.origin}/${savedProfile.username}`
@@ -358,9 +376,9 @@ function ProfilePage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Your profile</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tr("Your profile")}</h1>
         <p className="mt-1 text-muted-foreground">
-          This is what people see when they tap or scan your card.
+          {tr("This is what people see when they tap or scan your card.")}
         </p>
       </header>
 
@@ -368,7 +386,7 @@ function ProfilePage() {
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
           <div className="flex-1 min-w-0">
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Your public URL
+              {tr("Your public URL")}
             </div>
             <div className="truncate font-mono text-sm">{publicUrl}</div>
           </div>
@@ -377,14 +395,14 @@ function ProfilePage() {
             size="sm"
             onClick={() => {
               navigator.clipboard.writeText(publicUrl);
-              toast.success("Copied");
+              toast.success(tr("Copied"));
             }}
           >
-            <Copy className="h-4 w-4" /> Copy
+            <Copy className="h-4 w-4" /> {tr("Copy")}
           </Button>
           <Button asChild variant="ghost" size="sm">
             <a href={publicUrl} target="_blank" rel="noreferrer">
-              <ExternalLink className="h-4 w-4" /> Open
+              <ExternalLink className="h-4 w-4" /> {tr("Open")}
             </a>
           </Button>
         </div>
@@ -394,21 +412,21 @@ function ProfilePage() {
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
           <div className="relative">
             <Avatar className="h-28 w-28 ring-4 ring-secondary">
-              <AvatarImage src={profile.avatar_url ?? undefined} alt="Profile preview" />
+              <AvatarImage src={profile.avatar_url ?? undefined} alt={tr("Profile preview")} />
               <AvatarFallback className="bg-gradient-primary text-primary-foreground">
                 <UserIcon className="h-10 w-10" />
               </AvatarFallback>
             </Avatar>
             {uploading && (
               <div className="absolute inset-0 grid place-items-center rounded-full bg-background/70 text-xs font-medium">
-                Uploading…
+                {tr("Uploading…")}
               </div>
             )}
           </div>
           <div className="flex-1 space-y-2 text-center sm:text-left">
-            <Label>Profile photo</Label>
+            <Label>{tr("Profile photo")}</Label>
             <p className="text-sm text-muted-foreground">
-              PNG, JPG, or WebP — auto-resized to 512px and compressed to save space.
+              {tr("PNG, JPG, or WebP — auto-resized to 512px and compressed to save space.")}
             </p>
             <input
               ref={fileRef}
@@ -430,7 +448,7 @@ function ProfilePage() {
                 disabled={uploading}
               >
                 <Upload className="h-4 w-4" />{" "}
-                {profile.avatar_url ? "Change photo" : "Upload photo"}
+                {profile.avatar_url ? tr("Change photo") : tr("Upload photo")}
               </Button>
               {profile.avatar_url && (
                 <Button
@@ -440,7 +458,7 @@ function ProfilePage() {
                   onClick={removeAvatar}
                   disabled={uploading}
                 >
-                  <Trash2 className="h-4 w-4" /> Remove
+                  <Trash2 className="h-4 w-4" /> {tr("Remove")}
                 </Button>
               )}
             </div>
@@ -450,14 +468,14 @@ function ProfilePage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="username">
-              Username
+              {tr("Username")}
               {isPro ? (
                 <span className="ml-2 rounded-full bg-gradient-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
-                  {isTrial ? "TRIAL" : "PRO"}
+                  {isTrial ? tr("TRIAL") : tr("PRO")}
                 </span>
               ) : (
                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  (min 5 chars · Pro for shorter)
+                  {tr("(min 5 chars · Pro for shorter)")}
                 </span>
               )}
             </Label>
@@ -468,7 +486,7 @@ function ProfilePage() {
                 <span className="text-sm text-muted-foreground">/</span>
                 <input
                   id="username"
-                  placeholder="yourname"
+                  placeholder={tr("yourname")}
                   value={profile.username ?? ""}
                   onChange={(e) =>
                     setProfile({ ...profile, username: e.target.value.replace(/\s/g, "") })
@@ -496,7 +514,7 @@ function ProfilePage() {
                   <CheckCircle2 className="h-4 w-4" />
                 )}
                 <span className="hidden sm:inline">
-                  {savingUsername ? "Saving" : usernameDirty ? "Save" : "Saved"}
+                  {savingUsername ? tr("Saving") : usernameDirty ? tr("Save") : tr("Saved")}
                 </span>
               </Button>
             </div>
@@ -506,14 +524,15 @@ function ProfilePage() {
               aria-live="polite"
             >
               {usernameDirty
-                ? usernameError || "Save to update your public profile URL."
+                ? (usernameError && tr(usernameError)) ||
+                  tr("Save to update your public profile URL.")
                 : savedProfile?.username
-                  ? "Your username is saved and live."
-                  : "Choose a username to publish your profile URL."}
+                  ? tr("Your username is saved and live.")
+                  : tr("Choose a username to publish your profile URL.")}
             </p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="display">Display name</Label>
+            <Label htmlFor="display">{tr("Display name")}</Label>
             <Input
               id="display"
               value={profile.display_name ?? ""}
@@ -521,21 +540,21 @@ function ProfilePage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="job-title">Job title</Label>
+            <Label htmlFor="job-title">{tr("Job title")}</Label>
             <Input
               id="job-title"
               maxLength={80}
-              placeholder="Product Designer"
+              placeholder={tr("Product Designer")}
               value={profile.job_title ?? ""}
               onChange={(e) => setProfile({ ...profile, job_title: e.target.value })}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="company">Company</Label>
+            <Label htmlFor="company">{tr("Company")}</Label>
             <Input
               id="company"
               maxLength={80}
-              placeholder="Company name"
+              placeholder={tr("Company name")}
               value={profile.company ?? ""}
               onChange={(e) => setProfile({ ...profile, company: e.target.value })}
             />
@@ -546,12 +565,17 @@ function ProfilePage() {
         <div className="mt-4 rounded-2xl border border-border/80 bg-secondary/20 p-4 shadow-soft">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <Label htmlFor="profile-phone" className="flex items-center gap-2 text-sm font-semibold">
-                <Phone className="h-4 w-4 text-primary" /> Primary Phone Number
+              <Label
+                htmlFor="profile-phone"
+                className="flex items-center gap-2 text-sm font-semibold"
+              >
+                <Phone className="h-4 w-4 text-primary" /> {tr("Primary Phone Number")}
               </Label>
               <p className="text-xs text-muted-foreground">
-                Powers your digital business card, NFC tap, and 1-tap contact save (.vcf).
-                {phone.trim() ? " Leave empty to disable phone sharing." : " Currently empty (disabled on card & share)."}
+                {tr("Used on your card, for NFC taps and when someone saves your contact.")}{" "}
+                {phone.trim()
+                  ? tr("Leave empty to disable phone sharing.")
+                  : tr("Currently empty (disabled on card & share).")}
               </p>
             </div>
             <div className="flex w-full items-center gap-2 sm:w-auto sm:min-w-[320px]">
@@ -559,7 +583,9 @@ function ProfilePage() {
                 value={phoneCountry}
                 onValueChange={(val) => {
                   setPhoneCountry(val);
-                  const combined = localPhoneNumber.trim() ? `${val} ${localPhoneNumber.trim()}` : "";
+                  const combined = localPhoneNumber.trim()
+                    ? `${val} ${localPhoneNumber.trim()}`
+                    : "";
                   setPhone(combined);
                 }}
               >
@@ -592,25 +618,25 @@ function ProfilePage() {
           {phone.trim() ? (
             <div className="mt-2.5 flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Active on your smart card as: <span className="font-mono font-semibold">{phone}</span>
+              {tr("On your card as:")} <span className="font-mono font-semibold">{phone}</span>
             </div>
           ) : (
             <div className="mt-2 text-xs text-muted-foreground/80 italic">
-              Phone option in your Share &amp; Card sections is currently disabled.
+              {tr("Phone option in your Share & Card sections is currently disabled.")}
             </div>
           )}
         </div>
         <div className="mt-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="bio">Bio</Label>
+            <Label htmlFor="bio">{tr("Bio")}</Label>
             <div className="flex flex-wrap gap-1 rounded-xl bg-secondary p-1">
               {[
-                { type: "bold", label: "Bold", icon: Bold },
-                { type: "italic", label: "Italic", icon: Italic },
-                { type: "link", label: "Link", icon: LinkIcon },
-                { type: "heading", label: "Heading", icon: Heading2 },
-                { type: "quote", label: "Quote", icon: Quote },
-                { type: "list", label: "List", icon: List },
+                { type: "bold", label: tr("Bold"), icon: Bold },
+                { type: "italic", label: tr("Italic"), icon: Italic },
+                { type: "link", label: tr("Link"), icon: LinkIcon },
+                { type: "heading", label: tr("Heading"), icon: Heading2 },
+                { type: "quote", label: tr("Quote"), icon: Quote },
+                { type: "list", label: tr("List"), icon: List },
               ].map(({ type, label, icon: Icon }) => (
                 <button
                   key={type}
@@ -629,17 +655,20 @@ function ProfilePage() {
             id="bio"
             ref={bioRef}
             rows={3}
-            placeholder="A short tagline about you..."
+            placeholder={tr("A short tagline about you...")}
             value={profile.bio ?? ""}
             onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
           />
           <p className="text-xs text-muted-foreground">
-            Supports **bold**, _italic_, [links](https://example.com), ## headings, &gt; quotes, and
-            - bullet lines.
+            {tr(
+              "Supports **bold**, _italic_, [links](https://example.com), ## headings, > quotes, and - bullet lines.",
+            )}
           </p>
           {(profile.bio ?? "").trim() && (
             <div className="rounded-2xl border border-border bg-secondary/30 p-4 text-sm text-muted-foreground">
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider">Preview</div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider">
+                {tr("Preview")}
+              </div>
               <FormattedBio value={profile.bio} className="space-y-2 text-foreground" />
             </div>
           )}
@@ -647,13 +676,13 @@ function ProfilePage() {
       </section>
 
       <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
-        <h2 className="text-lg font-semibold">Settings</h2>
+        <h2 className="text-lg font-semibold">{tr("Settings")}</h2>
         <div className="mt-4 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <div className="font-medium">Public profile</div>
+              <div className="font-medium">{tr("Public profile")}</div>
               <div className="text-sm text-muted-foreground">
-                Anyone with the link can view your card.
+                {tr("Anyone with the link can view your card.")}
               </div>
             </div>
             <Switch
@@ -663,8 +692,10 @@ function ProfilePage() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-medium">Theme</div>
-              <div className="text-sm text-muted-foreground">System follows each visitor's phone or computer.</div>
+              <div className="font-medium">{tr("Theme")}</div>
+              <div className="text-sm text-muted-foreground">
+                {tr("System follows each visitor's phone or computer.")}
+              </div>
             </div>
             <div className="flex gap-1 rounded-xl bg-secondary p-1">
               {(["system", "light", "dark"] as const).map((t) => (
@@ -673,7 +704,7 @@ function ProfilePage() {
                   onClick={() => setProfile({ ...profile, theme: t })}
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize transition-smooth ${profile.theme === t ? "bg-card shadow-soft" : "text-muted-foreground"}`}
                 >
-                  {t}
+                  {tr(THEME_NAMES[t])}
                 </button>
               ))}
             </div>
@@ -684,9 +715,9 @@ function ProfilePage() {
       <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Hero call-to-action button</h2>
+            <h2 className="text-lg font-semibold">{tr("Hero call-to-action button")}</h2>
             <p className="text-sm text-muted-foreground">
-              The big highlighted button shown right under your bio.
+              {tr("The big highlighted button shown right under your bio.")}
             </p>
           </div>
           <Switch
@@ -697,16 +728,16 @@ function ProfilePage() {
         {profile.cta_enabled && (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="cta_label">Button text</Label>
+              <Label htmlFor="cta_label">{tr("Button text")}</Label>
               <Input
                 id="cta_label"
                 value={profile.cta_label ?? ""}
                 onChange={(e) => setProfile({ ...profile, cta_label: e.target.value })}
-                placeholder="Let's Work Together"
+                placeholder={tr("Let's Work Together")}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="cta_url">Button link</Label>
+              <Label htmlFor="cta_url">{tr("Button link")}</Label>
               <Input
                 id="cta_url"
                 value={profile.cta_url ?? ""}
@@ -718,15 +749,42 @@ function ProfilePage() {
         )}
       </section>
 
+      {!isMainCard && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-destructive/30 bg-card p-4 shadow-soft sm:p-6">
+          <div className="min-w-0 flex-1 basis-48">
+            <h2 className="text-lg font-semibold">{tr("Delete this card")}</h2>
+            <p className="text-sm text-muted-foreground">
+              {tr("Its links, payment methods and visits are deleted too. Your other cards stay.")}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className="text-destructive"
+            onClick={() =>
+              setConfirmation({
+                title: tr("Delete this card?"),
+                text: tr("People who open its link won't find it anymore. This can't be undone."),
+                action: tr("Delete card"),
+                destructive: true,
+                run: deleteCard,
+              })
+            }
+          >
+            <Trash2 className="h-4 w-4" /> {tr("Delete card")}
+          </Button>
+        </section>
+      )}
+      <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
+
       <p role="status" className="sr-only">
-        {hasUnsavedChanges ? "Unsaved changes" : ""}
+        {hasUnsavedChanges ? tr("Unsaved changes") : ""}
       </p>
       {(hasUnsavedChanges || saving) && (
         <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur md:bottom-4">
-          <span className="min-w-0 text-sm font-semibold">Unsaved changes</span>
+          <span className="min-w-0 text-sm font-semibold">{tr("Unsaved changes")}</span>
           <Button variant="hero" onClick={save} disabled={saving} className="shrink-0">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? "Saving…" : "Save profile"}
+            {saving ? tr("Saving…") : tr("Save profile")}
           </Button>
         </div>
       )}
@@ -740,6 +798,8 @@ function ProfilePage() {
     </div>
   );
 }
+
+const THEME_NAMES = { system: "System", light: "Light", dark: "Dark" } as const;
 
 function getUsernameError(username: string, isPro: boolean) {
   if (!username) return "Username is required";

@@ -13,6 +13,7 @@ import { ChevronDown, GripVertical, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReorderButtons } from "@/components/ui/reorder-buttons";
 import { Switch } from "@/components/ui/switch";
+import { useTr } from "@/hooks/use-tr";
 
 const GAP = 8;
 // Dragging this close to the top or bottom of the screen scrolls the page
@@ -180,6 +181,7 @@ export function SortableRow({
   controls: RowControls;
   children: ReactNode;
 }) {
+  const { tr } = useTr();
   const { drag, start } = useContext(DragContext);
   const { index, total, open, onToggle, onMove } = controls;
   const rowRef = useRef<HTMLDivElement>(null);
@@ -204,7 +206,7 @@ export function SortableRow({
       <div className="flex items-center gap-1 pr-3">
         <button
           type="button"
-          aria-label={`Move ${title}. Drag, or use the up and down arrow keys.`}
+          aria-label={tr("Move {name}. Drag, or use the up and down arrow keys.", { name: title })}
           onPointerDown={(event) => start(index, event)}
           onKeyDown={onHandleKey}
           className="grid h-14 w-10 shrink-0 cursor-grab touch-none select-none place-items-center rounded-l-2xl text-muted-foreground active:cursor-grabbing"
@@ -234,7 +236,7 @@ export function SortableRow({
           className="ml-2"
           checked={shown}
           onCheckedChange={onShownChange}
-          aria-label={`Show ${title} on your card`}
+          aria-label={tr("Show {name} on your card", { name: title })}
         />
       </div>
       {open && (
@@ -248,7 +250,7 @@ export function SortableRow({
               className="text-destructive hover:text-destructive"
               onClick={onDelete}
             >
-              <Trash2 className="h-4 w-4" /> Delete
+              <Trash2 className="h-4 w-4" /> {tr("Delete")}
             </Button>
           </div>
         </div>

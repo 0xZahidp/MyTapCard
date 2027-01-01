@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Copy, Loader2, QrCode, Zap } from "lucide-react";
+import { useTr } from "@/hooks/use-tr";
 
 export interface PaymentOrder {
   id: string;
@@ -30,6 +31,7 @@ interface InternationalCheckoutProps {
 }
 
 export function InternationalCheckout({ onCompleted }: InternationalCheckoutProps) {
+  const { tr } = useTr();
   const [binanceOrder, setBinanceOrder] = useState<PaymentOrder | null>(null);
   const [creatingOrder, setCreatingOrder] = useState(false);
 
@@ -63,7 +65,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
   async function authedFetch(url: string, body: unknown): Promise<Response> {
     let token = await getAccessToken(false);
     if (!token) {
-      throw new Error("Please sign in again to continue");
+      throw new Error(tr("Please sign in again to continue"));
     }
 
     let res = await fetch(url, {
@@ -99,13 +101,15 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
       const res = await authedFetch("/api/payments/create", { method: "binance_pay" });
       const json = (await res.json()) as { ok?: boolean; payment?: PaymentOrder; error?: string };
       if (!res.ok || !json.payment) {
-        toast.error(json.error || "Could not initialize payment order");
+        toast.error(json.error || tr("Could not initialize payment order"));
         return null;
       }
       setBinanceOrder(json.payment);
       return json.payment;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Network error while creating payment order");
+      toast.error(
+        err instanceof Error ? err.message : tr("Network error while creating payment order"),
+      );
       return null;
     } finally {
       setCreatingOrder(false);
@@ -118,7 +122,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
 
   function copyValue(value: string, label: string) {
     navigator.clipboard.writeText(value);
-    toast.success(`${label} copied`);
+    toast.success(tr("{name} copied", { name: label }));
   }
 
   async function verifyBinanceOnce(paymentId: string) {
@@ -140,7 +144,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
     if (!order) return;
 
     setVerifyingBinance(true);
-    setPollStatus("Checking Binance Pay transactions…");
+    setPollStatus(tr("Checking Binance Pay transactions…"));
 
     try {
       const maxAttempts = 4;
@@ -150,7 +154,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
 
         if (result.ok && result.matched) {
           setPollStatus(null);
-          toast.success("Payment verified! Your Pro plan is now active.");
+          toast.success(tr("Payment verified! Your Pro plan is now active."));
           onCompleted();
           return;
         }
@@ -163,19 +167,24 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
 
         if (attempt < maxAttempts) {
           setPollStatus(
-            `Waiting for Binance Pay confirmation (attempt ${attempt}/${maxAttempts})…`,
+            tr("Waiting for Binance Pay to confirm (try {attempt} of {total})…", {
+              attempt,
+              total: maxAttempts,
+            }),
           );
           await new Promise((r) => setTimeout(r, 4000));
         } else {
           setPollStatus(
             result.message ||
-              "Payment not found yet. Please double-check the exact USDT amount or Order ID and try again.",
+              tr(
+                "Payment not found yet. Please double-check the exact USDT amount or Order ID and try again.",
+              ),
           );
         }
       }
     } catch {
       setPollStatus(null);
-      toast.error("Failed to reach verification endpoint");
+      toast.error(tr("Failed to reach verification endpoint"));
     } finally {
       setVerifyingBinance(false);
     }
@@ -185,7 +194,7 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
     <div className="rounded-2xl border border-border bg-secondary/30 p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-semibold">
-          <Zap className="h-4 w-4 text-primary" /> Pay with Personal Binance Pay (Instant)
+          <Zap className="h-4 w-4 text-primary" /> {tr("Pay with Personal Binance Pay (Instant)")}
         </span>
         {binanceOrder && (
           <Badge variant="outline" className="font-mono">
@@ -201,12 +210,12 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
               href="/qr-image-1795962834775.png"
               target="_blank"
               rel="noreferrer"
-              title="Click to open full-size QR"
+              title={tr("Click to open full-size QR")}
               className="block overflow-hidden rounded-xl bg-white p-2"
             >
               <img
                 src="/qr-image-1795962834775.png"
-                alt="Binance Pay QR Code"
+                alt={tr("Binance Pay QR Code")}
                 onError={() => setQrMissing(true)}
                 className="h-36 w-36 object-contain"
               />
@@ -214,18 +223,18 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
           ) : (
             <div className="flex h-40 w-40 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-700 text-center text-xs text-zinc-400">
               <QrCode className="mb-1 h-7 w-7 opacity-60" />
-              <span>Use Binance Pay ID</span>
+              <span>{tr("Use Binance Pay ID")}</span>
             </div>
           )}
           <span className="mt-2 text-xs font-medium text-amber-400/90">
-            Scan in Binance App (tap to enlarge)
+            {tr("Scan in Binance App (tap to enlarge)")}
           </span>
         </div>
 
         <div className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Binance Pay ID
+              {tr("Binance Pay ID")}
             </label>
             <div className="flex overflow-hidden rounded-md border border-border bg-background">
               <input
@@ -239,21 +248,21 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
                 className="rounded-none border-l border-border"
                 onClick={() => copyValue(BINANCE_PAY_ID, "Binance Pay ID")}
               >
-                <Copy className="h-4 w-4" /> Copy
+                <Copy className="h-4 w-4" /> {tr("Copy")}
               </Button>
             </div>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Exact Amount to Send (USDT)
+              {tr("Exact Amount to Send (USDT)")}
             </label>
             <div className="flex overflow-hidden rounded-md border border-border bg-background">
               <input
                 readOnly
                 value={
                   creatingOrder && !binanceOrder
-                    ? "Generating amount…"
+                    ? tr("Generating amount…")
                     : binanceOrder
                       ? `${Number(binanceOrder.expected_amount).toFixed(2)} ${binanceOrder.currency}`
                       : "5.00 USDT"
@@ -269,16 +278,17 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
                   binanceOrder &&
                   copyValue(
                     Number(binanceOrder.expected_amount).toFixed(2),
-                    "Exact USDT amount",
+                    tr("Exact USDT amount"),
                   )
                 }
               >
-                <Copy className="h-4 w-4" /> Copy
+                <Copy className="h-4 w-4" /> {tr("Copy")}
               </Button>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Send the exact decimal amount above so our system can match your payment
-              automatically.
+              {tr(
+                "Send the exact decimal amount above so our system can match your payment automatically.",
+              )}
             </p>
           </div>
         </div>
@@ -286,13 +296,13 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
 
       <div className="mt-4 space-y-2">
         <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Binance Pay Order ID / Transaction ID
+          {tr("Binance Pay Order ID / Transaction ID")}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             value={binanceTxId}
             onChange={(e) => setBinanceTxId(e.target.value)}
-            placeholder="Paste Binance Pay Order / Transaction ID"
+            placeholder={tr("Paste Binance Pay Order / Transaction ID")}
             className="font-mono"
           />
           <Button
@@ -304,11 +314,11 @@ export function InternationalCheckout({ onCompleted }: InternationalCheckoutProp
           >
             {verifyingBinance ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Verifying…
+                <Loader2 className="h-4 w-4 animate-spin" /> {tr("Verifying…")}
               </>
             ) : (
               <>
-                <CheckCircle2 className="h-4 w-4" /> Verify Payment
+                <CheckCircle2 className="h-4 w-4" /> {tr("Verify Payment")}
               </>
             )}
           </Button>

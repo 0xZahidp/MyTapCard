@@ -13,6 +13,7 @@ import { Slider } from "@/components/ui/slider";
 import { getCroppedImg, type PixelCrop } from "@/lib/crop-image";
 import { RotateCw, ZoomIn, ZoomOut, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { useTr } from "@/hooks/use-tr";
 
 interface ImageCropDialogProps {
   open: boolean;
@@ -31,6 +32,7 @@ export function ImageCropDialog({
   aspectRatio = 1,
   cropShape = "round",
 }: ImageCropDialogProps) {
+  const { tr } = useTr();
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -67,7 +69,7 @@ export function ImageCropDialog({
       await onCropComplete(croppedBlob);
       onClose();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to crop image");
+      toast.error(err?.message || tr("Failed to crop image"));
     } finally {
       setProcessing(false);
     }
@@ -77,9 +79,9 @@ export function ImageCropDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !processing && onClose()}>
       <DialogContent className="sm:max-w-md max-w-[95vw] p-5 gap-4">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Crop Profile Photo</DialogTitle>
+          <DialogTitle className="text-xl font-bold">{tr("Crop Profile Photo")}</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Drag to adjust position. Use slider or pinch to zoom.
+            {tr("Drag to adjust position. Use slider or pinch to zoom.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -109,7 +111,7 @@ export function ImageCropDialog({
               type="button"
               onClick={() => setZoom((z) => Math.max(1, z - 0.2))}
               className="text-muted-foreground hover:text-foreground transition-colors p-1"
-              aria-label="Zoom out"
+              aria-label={tr("Zoom out")}
             >
               <ZoomOut className="h-4 w-4" />
             </button>
@@ -125,7 +127,7 @@ export function ImageCropDialog({
               type="button"
               onClick={() => setZoom((z) => Math.min(3, z + 0.2))}
               className="text-muted-foreground hover:text-foreground transition-colors p-1"
-              aria-label="Zoom in"
+              aria-label={tr("Zoom in")}
             >
               <ZoomIn className="h-4 w-4" />
             </button>
@@ -142,7 +144,7 @@ export function ImageCropDialog({
                 disabled={processing}
                 className="h-8 gap-1.5 px-3 text-xs"
               >
-                <RotateCw className="h-3.5 w-3.5" /> Rotate 90°
+                <RotateCw className="h-3.5 w-3.5" /> {tr("Rotate 90°")}
               </Button>
               <Button
                 type="button"
@@ -152,23 +154,16 @@ export function ImageCropDialog({
                 disabled={processing}
                 className="h-8 gap-1.5 px-2.5 text-xs"
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Reset
+                <RefreshCw className="h-3.5 w-3.5" /> {tr("Reset")}
               </Button>
             </div>
-            <span className="font-mono text-xs opacity-70">
-              {Math.round(zoom * 100)}%
-            </span>
+            <span className="font-mono text-xs opacity-70">{Math.round(zoom * 100)}%</span>
           </div>
         </div>
 
         <DialogFooter className="flex flex-row justify-end gap-2 pt-2 border-t border-border">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={processing}
-          >
-            Cancel
+          <Button type="button" variant="outline" onClick={onClose} disabled={processing}>
+            {tr("Cancel")}
           </Button>
           <Button
             type="button"
@@ -179,10 +174,10 @@ export function ImageCropDialog({
           >
             {processing ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tr("Saving…")}
               </>
             ) : (
-              "Crop & Save"
+              tr("Crop & Save")
             )}
           </Button>
         </DialogFooter>

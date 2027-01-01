@@ -25,6 +25,7 @@ import {
   type LinkRow,
 } from "@/lib/link-platforms";
 import { fromLocalInput, getScheduleStatus, toLocalInput } from "@/lib/link-schedule";
+import { useTr } from "@/hooks/use-tr";
 
 const PHONE_COUNTRIES = [
   { code: "+880", label: "BD +880" },
@@ -55,13 +56,14 @@ export function LinkEditor({
   onDelete: (id: string) => void;
   controls: RowControls;
 }) {
+  const { tr } = useTr();
   // A full URL (such as a WhatsApp group invite) must not go through the phone field
   const shouldUsePhoneInput =
     !/^https?:/i.test(link.value) &&
     (link.type === "phone" ||
       link.type === "sms" ||
       (link.type === "social" && !!link.platform && PHONE_SOCIAL_PLATFORMS.has(link.platform)));
-  const { title, subtitle } = describeLink(link);
+  const { title, subtitle } = describeLink(link, tr);
   const status = getScheduleStatus(link);
 
   /** Pasting into an empty link fills in its type and platform too. */
@@ -85,10 +87,10 @@ export function LinkEditor({
       subtitle={
         status !== "always" && status !== "live" ? (
           <span className={status === "invalid" ? "text-destructive" : "text-primary"}>
-            {SCHEDULE_TEXT[status]}
+            {tr(SCHEDULE_TEXT[status])}
           </span>
         ) : (
-          subtitle || "Tap to finish this link"
+          subtitle || tr("Tap to finish this link")
         )
       }
       shown={!link.hidden}
@@ -102,7 +104,7 @@ export function LinkEditor({
             <button
               type="button"
               className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-xl transition-smooth hover:border-primary/40"
-              aria-label={link.emoji ? "Change emoji" : "Pick emoji"}
+              aria-label={link.emoji ? tr("Change emoji") : tr("Pick emoji")}
             >
               {link.emoji || <Smile className="h-4 w-4 text-muted-foreground" />}
             </button>
@@ -125,7 +127,7 @@ export function LinkEditor({
                 onClick={() => onChange(link.id, { emoji: null })}
                 className="mt-2 w-full rounded-md bg-card py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
-                Remove emoji
+                {tr("Remove emoji")}
               </button>
             )}
           </PopoverContent>
@@ -145,15 +147,15 @@ export function LinkEditor({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="url">Website</SelectItem>
-              <SelectItem value="phone">Phone</SelectItem>
-              <SelectItem value="email">Email</SelectItem>
-              <SelectItem value="sms">SMS</SelectItem>
-              <SelectItem value="social">Social</SelectItem>
+              <SelectItem value="url">{tr("Website")}</SelectItem>
+              <SelectItem value="phone">{tr("Phone")}</SelectItem>
+              <SelectItem value="email">{tr("Email")}</SelectItem>
+              <SelectItem value="sms">{tr("SMS")}</SelectItem>
+              <SelectItem value="social">{tr("Social")}</SelectItem>
             </SelectContent>
           </Select>
           <Input
-            placeholder="Label (e.g. Portfolio)"
+            placeholder={tr("Label (e.g. Portfolio)")}
             value={link.label}
             onChange={(e) => onChange(link.id, { label: e.target.value })}
           />
@@ -168,7 +170,7 @@ export function LinkEditor({
             onValueChange={(v) => onChange(link.id, { platform: v })}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Mail app" />
+              <SelectValue placeholder={tr("Mail app")} />
             </SelectTrigger>
             <SelectContent>
               {EMAIL_PLATFORMS.map((p) => (
@@ -184,13 +186,15 @@ export function LinkEditor({
             onValueChange={(v) => onChange(link.id, { platform: v })}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Platform" />
+              <SelectValue placeholder={tr("Platform")} />
             </SelectTrigger>
             <SelectContent>
               {SOCIAL_PLATFORM_GROUPS.map((group, index) => (
                 <SelectGroup key={group.label}>
                   {index > 0 && <SelectSeparator />}
-                  <SelectLabel className="text-xs text-muted-foreground">{group.label}</SelectLabel>
+                  <SelectLabel className="text-xs text-muted-foreground">
+                    {tr(group.label)}
+                  </SelectLabel>
                   {group.items.map((p) => (
                     <SelectItem key={p.value} value={p.value}>
                       {p.label}
@@ -205,11 +209,11 @@ export function LinkEditor({
           <PhoneNumberInput
             value={link.value}
             onChange={(value) => onChange(link.id, { value })}
-            placeholder={placeholderFor(link.type, link.platform)}
+            placeholder={tr(placeholderFor(link.type, link.platform))}
           />
         ) : (
           <Input
-            placeholder={placeholderFor(link.type, link.platform)}
+            placeholder={tr(placeholderFor(link.type, link.platform))}
             value={link.value}
             onPaste={onPaste}
             onChange={(e) => onChange(link.id, { value: e.target.value })}
@@ -238,6 +242,7 @@ function ScheduleEditor({
   isPro: boolean;
   onChange: (id: string, p: Partial<LinkRow>) => void;
 }) {
+  const { tr } = useTr();
   const status = getScheduleStatus(link);
   const [open, setOpen] = useState(false);
 
@@ -248,8 +253,8 @@ function ScheduleEditor({
         to="/subscription"
         className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
       >
-        <CalendarClock className="h-4 w-4" /> Schedule
-        <Crown className="h-3.5 w-3.5 text-yellow-500" aria-label="Pro feature" />
+        <CalendarClock className="h-4 w-4" /> {tr("Schedule")}
+        <Crown className="h-3.5 w-3.5 text-yellow-500" aria-label={tr("Pro feature")} />
       </Link>
     );
   }
@@ -262,10 +267,10 @@ function ScheduleEditor({
         onClick={() => setOpen((value) => !value)}
         className="inline-flex min-h-9 items-center gap-1.5 text-left text-xs font-medium text-muted-foreground hover:text-foreground"
       >
-        <CalendarClock className="h-4 w-4 shrink-0" /> Schedule
+        <CalendarClock className="h-4 w-4 shrink-0" /> {tr("Schedule")}{" "}
         {status !== "always" && (
           <span className={status === "invalid" ? "text-destructive" : "text-primary"}>
-            · {SCHEDULE_TEXT[status]}
+            · {tr(SCHEDULE_TEXT[status])}
           </span>
         )}
       </button>
@@ -279,7 +284,7 @@ function ScheduleEditor({
               ] as const
             ).map(([field, label]) => (
               <label key={field} className="min-w-0 space-y-1 text-xs font-medium">
-                <span>{label}</span>
+                <span>{tr(label)}</span>
                 <Input
                   type="datetime-local"
                   disabled={!isPro}
@@ -290,14 +295,14 @@ function ScheduleEditor({
             ))}
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">Uses your local time.</p>
+            <p className="text-xs text-muted-foreground">{tr("Uses your local time.")}</p>
             {status !== "always" && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => onChange(link.id, { starts_at: null, ends_at: null })}
               >
-                Remove schedule
+                {tr("Remove schedule")}
               </Button>
             )}
           </div>
@@ -333,6 +338,7 @@ function PhoneNumberInput({
   onChange: (value: string) => void;
   placeholder: string;
 }) {
+  const { tr } = useTr();
   const [selectedCode, setSelectedCode] = useState(detectDialCode(value) ?? "+880");
   const selected = detectDialCode(value) ?? selectedCode;
   const localValue = getLocalPhoneValue(value, selected);
@@ -367,7 +373,9 @@ function PhoneNumberInput({
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        Saved as {formatInternationalPhone(localValue, selected) || "an international number"}.
+        {tr("Saved as {number}.", {
+          number: formatInternationalPhone(localValue, selected) || "…",
+        })}
       </p>
     </div>
   );

@@ -42,6 +42,7 @@ import { DEFAULT_CARD_FONT, fontCss, fontLinks } from "@/lib/fonts";
 import { isLinkLive } from "@/lib/link-schedule";
 import { isMissingColumn } from "@/lib/missing-column";
 import { bankRows, isBankType, PAYMENT_LABELS, wiseLink } from "@/lib/payment-methods";
+import { shareImagePath } from "@/lib/share-image";
 import { TEXT } from "@/lib/text";
 import { readSource, withoutSource } from "@/lib/visit-source";
 
@@ -112,7 +113,7 @@ export const Route = createFileRoute("/$username")({
     const bio =
       loaderData.profile.bio ||
       `Connect with ${name} on MyTapCard. Tap to view links, save contact info to your phone, or scan the QR code.`;
-    const avatar = loaderData.profile.avatar_url || "https://mytapcard.space/og-image.png";
+    const image = `https://mytapcard.space${shareImagePath(loaderData.profile)}`;
     const canonicalUrl = `https://mytapcard.space/${username}`;
     const socialLinks = loaderData.links
       .map((l: any) => l.value)
@@ -132,12 +133,14 @@ export const Route = createFileRoute("/$username")({
         { property: "og:description", content: bio },
         { property: "og:type", content: "profile" },
         { property: "og:url", content: canonicalUrl },
-        { property: "og:image", content: avatar },
-        { property: "og:image:alt", content: `${name} profile photo` },
+        { property: "og:image", content: image },
+        { property: "og:image:secure_url", content: image },
+        { property: "og:image:alt", content: `The digital card of ${name}` },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: `${name} (@${username}) | MyTapCard` },
         { name: "twitter:description", content: bio },
-        { name: "twitter:image", content: avatar },
+        { name: "twitter:image", content: image },
+        { name: "twitter:image:alt", content: `The digital card of ${name}` },
       ],
       links: [
         { rel: "canonical", href: canonicalUrl },

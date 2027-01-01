@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { toast } from "sonner";
 import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { useProStatus } from "@/hooks/use-pro";
 import {
   CARD_ACCENTS,
@@ -30,6 +30,7 @@ import {
   Monitor,
   Smartphone,
 } from "lucide-react";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/design")({
   head: () => ({
@@ -83,6 +84,7 @@ const CARD_RADII = [
 ];
 
 const THEMES = ["system", "light", "dark"] as const;
+const THEME_NAMES = { system: "System", light: "Light", dark: "Dark" } as const;
 
 interface Template {
   id: string;
@@ -375,7 +377,8 @@ const FONT_CATEGORIES: Array<{ id: FontCategory; name: string }> = [
 ];
 
 function DesignPage() {
-  const { user } = useAuth();
+  const { tr } = useTr();
+  const { cardId } = useCard();
   const { isPro, loading: proLoading } = useProStatus();
   const [p, setP] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -388,47 +391,45 @@ function DesignPage() {
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    if (!user) return;
     supabase
       .from("profiles")
       .select("*")
-      .eq("id", user.id)
+      .eq("id", cardId)
       .maybeSingle()
       .then(({ data }) => {
         saved.current = data as unknown as Profile;
         setP(saved.current);
         setLoading(false);
       });
-  }, [user]);
+  }, [cardId]);
 
-  const userId = user?.id;
   const save = useCallback(() => {
     window.clearTimeout(saveTimer.current);
     const patch = unsaved.current;
-    if (!userId || Object.keys(patch).length === 0) return;
+    if (Object.keys(patch).length === 0) return;
     unsaved.current = {};
     // One at a time, so an older choice can't overwrite a newer one
     saveQueue.current = saveQueue.current.then(async () => {
       const { error } = await supabase
         .from("profiles")
         .update(patch as any)
-        .eq("id", userId);
+        .eq("id", cardId);
       if (!error) {
         if (saved.current) saved.current = { ...saved.current, ...patch };
         return;
       }
-      toast.error(`Couldn't save your design: ${error.message}`);
+      toast.error(tr("Couldn't save your design: {error}", { error: error.message }));
       // Go back to what visitors see, keeping anything chosen since
       if (saved.current) setP({ ...saved.current, ...unsaved.current });
     });
-  }, [userId]);
+  }, [cardId]);
 
   // Don't lose a color that was still being dragged when leaving the page
   useEffect(() => save, [save]);
 
   function update(patch: Partial<DesignFields>, delay = 0) {
     if (patch.branding_hidden && !isPro) {
-      toast.error("Hiding MyTapCard branding is a Pro feature");
+      toast.error(tr("Hiding MyTapCard branding is a Pro feature"));
       return;
     }
     setP((current) => (current ? { ...current, ...patch } : current));
@@ -450,7 +451,11 @@ function DesignPage() {
 
   if (loading || proLoading) return <PageLoader />;
   if (!p)
-    return <div className="text-muted-foreground">Your profile couldn't be loaded. Try again.</div>;
+    return (
+      <div className="text-muted-foreground">
+        {tr("Your profile couldn't be loaded. Try again.")}
+      </div>
+    );
 
   const cardUrl = p.username && p.public_enabled ? `/${p.username}` : null;
   const accent = accentColors(p.accent_color, p.custom_accent_from, p.custom_accent_to);
@@ -462,13 +467,13 @@ function DesignPage() {
     >
       <header className="mb-4 flex items-start justify-between gap-3 lg:mb-6">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Design</h1>
-          <p className="mt-1 text-muted-foreground">Saved as you tap.</p>
+          <h1 className="text-2xl font-bold sm:text-3xl">{tr("Design")}</h1>
+          <p className="mt-1 text-muted-foreground">{tr("Saved as you tap.")}</p>
         </div>
         {cardUrl && (
           <Button asChild variant="outline" size="sm">
             <a href={cardUrl} target="_blank" rel="noreferrer">
-              <ExternalLink className="h-4 w-4" /> Open card
+              <ExternalLink className="h-4 w-4" /> {tr("Open card")}
             </a>
           </Button>
         )}
@@ -480,7 +485,7 @@ function DesignPage() {
         {/* Phones: stays at the top while the options scroll. Larger screens: beside them. */}
         <aside className="sticky top-(--bar) z-20 -mx-4 h-(--preview) bg-background px-4 md:-mx-8 md:px-8 lg:top-6 lg:order-2 lg:mx-0 lg:h-auto lg:self-start lg:px-0">
           <div className="mb-3 hidden items-center justify-between lg:flex">
-            <h2 className="text-sm font-semibold">Live preview</h2>
+            <h2 className="text-sm font-semibold">{tr("Live preview")}</h2>
             <div className="inline-flex rounded-lg bg-secondary p-0.5">
               {(
                 [
@@ -492,7 +497,7 @@ function DesignPage() {
                   key={id}
                   type="button"
                   onClick={() => setDevice(id)}
-                  aria-label={label}
+                  aria-label={tr(label)}
                   aria-pressed={device === id}
                   className={`rounded-md px-2.5 py-1.5 transition-smooth ${device === id ? "bg-card text-foreground shadow-soft" : "text-muted-foreground"}`}
                 >
@@ -507,7 +512,7 @@ function DesignPage() {
               <CardFrame
                 key={device}
                 src={cardUrl}
-                title="Live preview of your card"
+                title={tr("Live preview of your card")}
                 design={design}
                 screenWidth={device === "mobile" ? 375 : 1280}
                 className={`pointer-events-none aspect-[4/5] h-full rounded-xl border-x-4 border-foreground/90 lg:pointer-events-auto lg:h-auto lg:w-full ${previewOpen ? "" : "max-lg:hidden"} ${device === "mobile" ? "lg:aspect-[1/2] lg:max-h-[calc(100dvh-8rem)] lg:rounded-[2rem] lg:border-8" : "lg:aspect-[4/3] lg:border-[6px]"}`}
@@ -517,16 +522,18 @@ function DesignPage() {
                 className={`px-14 text-center text-sm text-muted-foreground lg:rounded-2xl lg:border lg:border-dashed lg:border-border lg:p-8 ${previewOpen ? "" : "max-lg:hidden"}`}
               >
                 {p.username
-                  ? "Your card is private. Make it public in Profile to see it here."
-                  : "Set a username in Profile to see your card here."}
+                  ? tr("Your card is private. Make it public in Profile to see it here.")
+                  : tr("Set a username in Profile to see your card here.")}
               </p>
             )}
-            {!previewOpen && <span className="text-sm font-semibold lg:hidden">Live preview</span>}
+            {!previewOpen && (
+              <span className="text-sm font-semibold lg:hidden">{tr("Live preview")}</span>
+            )}
             <button
               type="button"
               onClick={() => setPreviewOpen(!previewOpen)}
               aria-expanded={previewOpen}
-              aria-label={previewOpen ? "Hide preview" : "Show preview"}
+              aria-label={previewOpen ? tr("Hide preview") : tr("Show preview")}
               className="absolute right-1 top-1 grid h-10 w-10 place-items-center rounded-full text-muted-foreground lg:hidden"
             >
               {previewOpen ? (
@@ -553,14 +560,17 @@ function DesignPage() {
                 ["layout", "Layout"],
               ].map(([id, name]) => (
                 <TabsTrigger key={id} value={id} className="h-full rounded-lg px-1">
-                  {name}
+                  {tr(name)}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
 
           <TabsContent value="templates" className="mt-0 space-y-4">
-            <Section title="Templates" desc="Sets color, font, background and shapes in one tap.">
+            <Section
+              title={tr("Templates")}
+              desc={tr("Sets color, font, background and shapes in one tap.")}
+            >
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {TEMPLATES.map((t) => (
                   <TemplateButton
@@ -574,8 +584,8 @@ function DesignPage() {
               </div>
             </Section>
             <Section
-              title="Premium styles"
-              desc={isPro ? undefined : "Upgrade to Pro to use these."}
+              title={tr("Premium styles")}
+              desc={isPro ? undefined : tr("Upgrade to Pro to use these.")}
               pro
             >
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
@@ -587,7 +597,7 @@ function DesignPage() {
                     themeClass={themeClass}
                     locked={!isPro}
                     onClick={() =>
-                      isPro ? update(t.patch) : toast.error("Premium styles are a Pro feature")
+                      isPro ? update(t.patch) : toast.error(tr("Premium styles are a Pro feature"))
                     }
                   />
                 ))}
@@ -596,7 +606,10 @@ function DesignPage() {
           </TabsContent>
 
           <TabsContent value="colors" className="mt-0 space-y-4">
-            <Section title="Accent color" desc="Used for the main button, icons and header.">
+            <Section
+              title={tr("Accent color")}
+              desc={tr("Used for the main button, icons and header.")}
+            >
               <div className="grid grid-cols-4 gap-x-2 gap-y-3 sm:grid-cols-6">
                 {[...Object.entries(CARD_ACCENTS), ["custom", null] as const].map(([id, item]) => {
                   const colors =
@@ -616,7 +629,9 @@ function DesignPage() {
                       >
                         {active && <Check className="h-5 w-5" />}
                       </span>
-                      <span className="max-w-full truncate">{item?.name ?? "Custom"}</span>
+                      <span className="max-w-full truncate">
+                        {item ? tr(item.name) : tr("Custom")}
+                      </span>
                     </button>
                   );
                 })}
@@ -624,12 +639,12 @@ function DesignPage() {
               {p.accent_color === "custom" && (
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
                   <ColorField
-                    label={isPro ? "First color" : "Color"}
+                    label={isPro ? tr("First color") : tr("Color")}
                     value={p.custom_accent_from || accent.from}
                     onChange={(value) => update({ custom_accent_from: value }, 400)}
                   />
                   <ColorField
-                    label="Second color"
+                    label={tr("Second color")}
                     pro={!isPro}
                     value={p.custom_accent_to || accent.to}
                     onChange={(value) => update({ custom_accent_to: value }, 400)}
@@ -637,12 +652,12 @@ function DesignPage() {
                 </div>
               )}
             </Section>
-            <Section title="Background">
+            <Section title={tr("Background")}>
               <div className="grid grid-cols-3 gap-3">
                 {BACKGROUNDS.map((b) => (
                   <Option
                     key={b.id}
-                    name={b.name}
+                    name={tr(b.name)}
                     active={p.background_style === b.id}
                     onClick={() => update({ background_style: b.id })}
                   >
@@ -654,8 +669,8 @@ function DesignPage() {
               </div>
             </Section>
             <Section
-              title="Light or dark"
-              desc="System follows each visitor's phone or computer setting."
+              title={tr("Light or dark")}
+              desc={tr("System follows each visitor's phone or computer setting.")}
             >
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
                 {THEMES.map((t) => (
@@ -666,7 +681,7 @@ function DesignPage() {
                     aria-pressed={p.theme === t}
                     className={`rounded-lg px-3 py-2.5 text-sm font-medium capitalize transition-smooth ${p.theme === t ? "bg-card text-foreground shadow-soft" : "text-muted-foreground"}`}
                   >
-                    {t}
+                    {tr(THEME_NAMES[t])}
                   </button>
                 ))}
               </div>
@@ -675,7 +690,7 @@ function DesignPage() {
 
           <TabsContent value="font" className="mt-0 space-y-4">
             {FONT_CATEGORIES.map((category) => (
-              <Section key={category.id} title={category.name}>
+              <Section key={category.id} title={tr(category.name)}>
                 <div className="grid grid-cols-2 gap-3">
                   {CARD_FONTS.filter((f) => f.category === category.id).map((f) => (
                     <Option
@@ -688,7 +703,7 @@ function DesignPage() {
                         className="block truncate px-1 py-1 text-center text-lg font-bold"
                         style={{ fontFamily: f.css, fontSynthesisWeight: "none" }}
                       >
-                        {p.display_name || p.username || "Your name"}
+                        {p.display_name || p.username || tr("Your name")}
                       </span>
                     </Option>
                   ))}
@@ -698,12 +713,12 @@ function DesignPage() {
           </TabsContent>
 
           <TabsContent value="layout" className="mt-0 space-y-4">
-            <Section title="Buttons">
+            <Section title={tr("Buttons")}>
               <div className="grid grid-cols-3 gap-3">
                 {BUTTON_STYLES.map((b) => (
                   <Option
                     key={b.id}
-                    name={b.name}
+                    name={tr(b.name)}
                     active={p.button_style === b.id}
                     onClick={() => update({ button_style: b.id })}
                   >
@@ -715,12 +730,12 @@ function DesignPage() {
                 ))}
               </div>
             </Section>
-            <Section title="Photo">
+            <Section title={tr("Photo")}>
               <div className="grid grid-cols-3 gap-3">
                 {AVATAR_SHAPES.map((s) => (
                   <Option
                     key={s.id}
-                    name={s.name}
+                    name={tr(s.name)}
                     active={p.avatar_shape === s.id}
                     onClick={() => update({ avatar_shape: s.id })}
                   >
@@ -732,12 +747,12 @@ function DesignPage() {
                 ))}
               </div>
             </Section>
-            <Section title="Card corners">
+            <Section title={tr("Card corners")}>
               <div className="grid grid-cols-4 gap-2">
                 {CARD_RADII.map((r) => (
                   <Option
                     key={r.id}
-                    name={r.name}
+                    name={tr(r.name)}
                     active={p.card_radius === r.id}
                     onClick={() => update({ card_radius: r.id })}
                   >
@@ -750,20 +765,20 @@ function DesignPage() {
                 ))}
               </div>
             </Section>
-            <Section title="Extras">
+            <Section title={tr("Extras")}>
               <div className="space-y-4">
                 <ToggleRow
                   id="verified-badge"
-                  label="Verified badge"
-                  desc="A tick beside your name."
+                  label={tr("Verified badge")}
+                  desc={tr("A tick beside your name.")}
                   isPro={isPro}
                   checked={isPro && p.verified_badge_enabled !== false}
                   onChange={(v) => update({ verified_badge_enabled: v })}
                 />
                 <ToggleRow
                   id="hide-branding"
-                  label="Hide MyTapCard branding"
-                  desc="Removes the MyTapCard line under your card."
+                  label={tr("Hide MyTapCard branding")}
+                  desc={tr("Removes the MyTapCard line under your card.")}
                   isPro={isPro}
                   checked={p.branding_hidden}
                   onChange={(v) => update({ branding_hidden: v })}
@@ -791,9 +806,10 @@ function matches(p: Profile, patch: Partial<DesignFields>) {
 }
 
 function ProTag() {
+  const { tr } = useTr();
   return (
     <span className="rounded-full bg-gradient-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
-      PRO
+      {tr("PRO")}
     </span>
   );
 }
@@ -859,6 +875,7 @@ function TemplateButton({
   locked?: boolean;
   onClick: () => void;
 }) {
+  const { tr } = useTr();
   const { patch } = template;
   const { from, to } = accentColors(patch.accent_color);
   const button = patch.button_style === "square" ? "rounded-sm" : "rounded-full";
@@ -897,7 +914,7 @@ function TemplateButton({
             className="mt-1 block truncate px-1 text-xs font-bold"
             style={{ fontFamily: fontCss(patch.font_family), fontSynthesisWeight: "none" }}
           >
-            Your name
+            {tr("Your name")}
           </span>
           <span className={`mx-3 mt-1.5 block h-3 ${button}`} style={solidAccent(from, to)} />
           <span className={`mx-3 mt-1 block h-2 bg-secondary ${button}`} />
@@ -905,7 +922,7 @@ function TemplateButton({
       </span>
       <span className="block border-t border-border px-3 py-2">
         <span className="block truncate text-sm font-semibold">{template.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">{template.tagline}</span>
+        <span className="block truncate text-xs text-muted-foreground">{tr(template.tagline)}</span>
       </span>
       {active && (
         <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -933,6 +950,7 @@ function ColorField({
   /** Only for Pro: shown, but can't be changed */
   pro?: boolean;
 }) {
+  const { tr } = useTr();
   // What is being typed. Only complete colors are passed on.
   const [draft, setDraft] = useState<string | null>(null);
   const id = useId();
@@ -945,7 +963,7 @@ function ColorField({
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`Pick: ${label}`}
+          aria-label={tr("Pick: {name}", { name: label })}
           disabled={pro}
           value={value}
           onChange={(e) => {

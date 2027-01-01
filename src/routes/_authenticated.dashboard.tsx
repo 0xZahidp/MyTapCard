@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { motion, type Variants } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { useProStatus } from "@/hooks/use-pro";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -14,6 +15,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { SetupChecklist } from "@/components/setup-checklist";
 import { OnboardingWizard } from "@/components/onboarding-wizard";
 import {
   AlertTriangle,
@@ -45,6 +47,7 @@ import {
   type CardTotals,
 } from "@/lib/analytics";
 import { withSource } from "@/lib/visit-source";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — MyTapCard" }] }),
@@ -53,6 +56,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 // Lightweight, 60fps Native Number Counter (Zero bundle weight)
 function AnimatedNumber({ value }: { value: number }) {
+  const { num } = useTr();
   const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => {
@@ -78,7 +82,7 @@ function AnimatedNumber({ value }: { value: number }) {
     return () => window.cancelAnimationFrame(animId);
   }, [value]);
 
-  return <span>{displayValue.toLocaleString()}</span>;
+  return <span>{num(displayValue)}</span>;
 }
 
 const containerVariants: Variants = {
@@ -104,11 +108,13 @@ const itemVariants: Variants = {
 };
 
 function DashboardPage() {
+  const { tr, date, num } = useTr();
   const { user } = useAuth();
-  const { isPro, isTrial, proUntil } = useProStatus();
+  const { cardId, isMainCard } = useCard();
+  const { isPro, isTrial, proUntil, loading: proLoading } = useProStatus();
   const [profile, setProfile] = useState<any>(null);
   const [counts, setCounts] = useState({ links: 0, financial: 0 });
-  const [totals, setTotals] = useState<CardTotals>({ views: 0, taps: 0, saves: 0 });
+  const [totals, setTotals] = useState<CardTotals | null>(null);
   const [events, setEvents] = useState<CardEvent[]>([]);
   const [linksList, setLinksList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,20 +127,16 @@ function DashboardPage() {
   });
 
   useEffect(() => {
-    if (!user) return;
     (async () => {
       try {
         const [{ data: p }, { count: lc }, { count: fc }, { data: lData }] = await Promise.all([
-          supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-          supabase
-            .from("links")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id),
+          supabase.from("profiles").select("*").eq("id", cardId).maybeSingle(),
+          supabase.from("links").select("id", { count: "exact", head: true }).eq("user_id", cardId),
           supabase
             .from("financial_methods")
             .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id),
-          supabase.from("links").select("id, label, type, platform, value").eq("user_id", user.id),
+            .eq("user_id", cardId),
+          supabase.from("links").select("id, label, type, platform, value").eq("user_id", cardId),
         ]);
 
         setProfile(p);
@@ -148,16 +150,16 @@ function DashboardPage() {
     })();
 
     // Loaded separately so the page doesn't wait for analytics
-    Promise.all([fetchTotals(user.id), fetchEvents(user.id, daysAgo(29))])
+    Promise.all([fetchTotals(cardId), fetchEvents(cardId, daysAgo(29))])
       .then(([nextTotals, nextEvents]) => {
         setTotals(nextTotals);
         setEvents(nextEvents);
       })
       .catch((err) => {
         console.error("Error loading analytics:", err);
-        toast.error("Your analytics couldn't be loaded.");
+        toast.error(tr("Your analytics couldn't be loaded."));
       });
-  }, [user]);
+  }, [cardId]);
 
   const publicUrl = profile?.username ? `${window.location.origin}/${profile.username}` : null;
 
@@ -187,44 +189,15 @@ function DashboardPage() {
     return [...byLink]
       .map(([id, count]) => {
         const link = linksList.find((item) => item.id === id);
-        return { id, count, label: link?.label || link?.platform || link?.type || "Deleted link" };
+        return {
+          id,
+          count,
+          label: link?.label || link?.platform || link?.type || tr("Deleted link"),
+        };
       })
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
-  }, [events, linksList]);
-
-  // Profile setup checklist
-  const checklist = useMemo(() => {
-    return [
-      {
-        id: "username",
-        label: "Set unique username",
-        done: Boolean(profile?.username),
-        to: "/profile",
-      },
-      {
-        id: "avatar",
-        label: "Add profile picture",
-        done: Boolean(profile?.avatar_url),
-        to: "/profile",
-      },
-      {
-        id: "links",
-        label: "Add 2+ contact or social links",
-        done: counts.links >= 2,
-        to: "/links",
-      },
-      {
-        id: "financial",
-        label: "Connect payment or crypto method",
-        done: counts.financial >= 1,
-        to: "/financial",
-      },
-    ];
-  }, [profile, counts]);
-
-  const completedSteps = checklist.filter((c) => c.done).length;
-  const isProfileComplete = completedSteps === checklist.length;
+  }, [events, linksList, tr]);
 
   // Pro Expiry Calculation
   const daysLeft = proUntil
@@ -246,7 +219,7 @@ function DashboardPage() {
   const handleCopyLink = () => {
     if (!publicUrl) return;
     navigator.clipboard.writeText(publicUrl);
-    toast.success("Card link copied to clipboard");
+    toast.success(tr("Card link copied to clipboard"));
   };
 
   const handleDownloadQr = () => {
@@ -268,10 +241,12 @@ function DashboardPage() {
     >
       <motion.header variants={itemVariants} className="flex items-center justify-between gap-3">
         <h1 className="min-w-0 truncate text-2xl font-bold sm:text-3xl">
-          {profile?.display_name ? `Hi, ${profile.display_name.split(" ")[0]}` : "Welcome"}
+          {profile?.display_name
+            ? tr("Hi, {name}", { name: profile.display_name.split(" ")[0] })
+            : tr("Welcome")}
         </h1>
         <Button variant="ghost" size="sm" onClick={() => setWizardOpen(true)}>
-          <Sparkles className="text-primary" /> Guide
+          <Sparkles className="text-primary" /> {tr("Guide")}
         </Button>
       </motion.header>
 
@@ -297,36 +272,66 @@ function DashboardPage() {
               </div>
             </div>
             <div className="mt-5 grid grid-cols-3 gap-2">
-              <CardAction icon={QrCode} label="Show QR" onClick={() => setQrOpen(true)} primary />
-              <CardAction icon={Copy} label="Copy link" onClick={handleCopyLink} />
-              <CardAction icon={ExternalLink} label="Open" href={publicUrl} />
+              <CardAction
+                icon={QrCode}
+                label={tr("Show QR")}
+                onClick={() => setQrOpen(true)}
+                primary
+              />
+              <CardAction icon={Copy} label={tr("Copy link")} onClick={handleCopyLink} />
+              <CardAction icon={ExternalLink} label={tr("Open")} href={publicUrl} />
             </div>
           </div>
         ) : (
           <div className="rounded-3xl border border-dashed border-border bg-card p-6">
-            <h2 className="text-lg font-semibold">Pick your username</h2>
+            <h2 className="text-lg font-semibold">{tr("Pick your username")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              It becomes the link to your card, so you can start sharing.
+              {tr("It becomes the link to your card, so you can start sharing.")}
             </p>
             <Button asChild variant="hero" className="mt-4">
-              <Link to="/profile">Set username</Link>
+              <Link to="/profile">{tr("Set username")}</Link>
             </Button>
           </div>
         )}
       </motion.section>
 
-      {/* Domain Migration Warning */}
-      {!domainNoticeDismissed && Date.now() < Date.parse("2027-01-22T00:00:00Z") && (
+      {!isMainCard && !proLoading && !isPro && (
         <motion.section
           variants={itemVariants}
-          aria-label="Domain notice"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0" />
+          <p className="min-w-0 flex-1 basis-48">
+            {tr("This card is hidden, because extra cards need Pro. Nothing is deleted.")}
+          </p>
+          <Button asChild variant="hero" size="sm">
+            <Link to="/subscription">{tr("See Pro")}</Link>
+          </Button>
+        </motion.section>
+      )}
+
+      {/* Waits for the visits, so a finished card never shows it for a moment */}
+      {profile && totals && (
+        <SetupChecklist
+          cardId={cardId}
+          profile={profile}
+          linkCount={counts.links}
+          views={totals.views}
+        />
+      )}
+
+      {/* Domain Migration Warning */}
+      {isMainCard && !domainNoticeDismissed && Date.now() < Date.parse("2027-01-22T00:00:00Z") && (
+        <motion.section
+          variants={itemVariants}
+          aria-label={tr("Domain notice")}
           className="flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 py-1 pl-3 pr-1 text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 max-[359px]:hidden" />
           <p className="min-w-0 flex-1 truncate font-medium">
-            <span className="sm:hidden">Old links stop Jan 21</span>
+            <span className="sm:hidden">{tr("Old links stop Jan 21")}</span>
             <span className="hidden sm:inline">
-              mytapcard.online links stop working on January 21, 2027
+              {tr("mytapcard.online links stop working on January 21, 2027")}
             </span>
           </p>
           {newDomainUrl && (
@@ -334,23 +339,23 @@ function DashboardPage() {
               type="button"
               variant="ghost"
               size="sm"
-              aria-label="Copy new link"
+              aria-label={tr("Copy new link")}
               className="h-10 shrink-0 px-2 font-semibold text-amber-950 underline underline-offset-2 hover:bg-amber-200/60 dark:text-amber-100 dark:hover:bg-amber-900/60"
               onClick={() => {
                 navigator.clipboard.writeText(newDomainUrl);
-                toast.success("New link copied", {
-                  description: "Use it in your bios, QR codes and NFC cards.",
+                toast.success(tr("New link copied"), {
+                  description: tr("Use it in your bios, QR codes and NFC cards."),
                 });
               }}
             >
-              Copy<span className="max-[359px]:hidden">new link</span>
+              {tr("Copy")}
             </Button>
           )}
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Dismiss domain notice"
+            aria-label={tr("Dismiss domain notice")}
             onClick={dismissDomainNotice}
             className="h-10 w-10 shrink-0 text-amber-900 hover:bg-amber-200/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
           >
@@ -375,17 +380,28 @@ function DashboardPage() {
           <div className="min-w-0 flex-1 text-sm">
             <div className="flex flex-wrap items-center gap-2 font-semibold">
               <span>
-                Your {expiryLabel}{" "}
-                {daysLeft <= 0 ? "expires today" : isExpiringSoon ? "expires soon" : "is active"}
+                {isTrial
+                  ? daysLeft <= 0
+                    ? tr("Your Pro trial ends today")
+                    : isExpiringSoon
+                      ? tr("Your Pro trial ends soon")
+                      : tr("Your Pro trial is active")
+                  : daysLeft <= 0
+                    ? tr("Your Pro plan ends today")
+                    : isExpiringSoon
+                      ? tr("Your Pro plan ends soon")
+                      : tr("Your Pro plan is active")}
               </span>
               {!isTrial && <Crown className="h-4 w-4 text-yellow-500" />}
             </div>
             <div className={isExpiringSoon ? "text-amber-900/80" : "text-muted-foreground"}>
               {daysLeft <= 0
-                ? "Renew now to keep Pro features active."
+                ? tr("Renew now to keep Pro features active.")
                 : isExpiringSoon
-                  ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left. Upgrade or renew to avoid losing Pro features.`
-                  : `Expires on ${new Date(proUntil).toLocaleDateString()}. We'll alert you again when it gets close.`}
+                  ? daysLeft === 1
+                    ? tr("1 day left. Renew to keep your Pro features.")
+                    : tr("{days} days left. Renew to keep your Pro features.", { days: daysLeft })
+                  : tr("Until {date}. We'll remind you before it ends.", { date: date(proUntil) })}
             </div>
           </div>
           <Button
@@ -394,40 +410,45 @@ function DashboardPage() {
             size="sm"
             className={isExpiringSoon ? "border-amber-400 bg-white" : undefined}
           >
-            <Link to="/subscription">{isExpiringSoon ? "Renew" : "Manage"}</Link>
+            <Link to="/subscription">{isExpiringSoon ? tr("Renew") : tr("Manage")}</Link>
           </Button>
         </motion.section>
       )}
 
-      <motion.section variants={itemVariants} aria-label="Totals">
+      <motion.section variants={itemVariants} aria-label={tr("Totals")}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat
             icon={Eye}
-            label="Profile views"
-            value={totals.views}
-            note={`${weekViews.toLocaleString()} in the last 7 days`}
+            label={tr("Profile views")}
+            value={totals?.views ?? 0}
+            note={tr("{count} in the last 7 days", { count: weekViews })}
           />
           <Stat
             icon={MousePointerClick}
-            label="Link taps"
-            value={totals.taps}
-            note={`${weekTaps.toLocaleString()} in the last 7 days`}
+            label={tr("Link taps")}
+            value={totals?.taps ?? 0}
+            note={tr("{count} in the last 7 days", { count: weekTaps })}
           />
-          <Stat icon={UserPlus} label="Contacts saved" value={totals.saves} note="All time" />
-          <Stat icon={Link2} label="Links" value={counts.links} note="On your card" />
+          <Stat
+            icon={UserPlus}
+            label={tr("Contacts saved")}
+            value={totals?.saves ?? 0}
+            note={tr("All time")}
+          />
+          <Stat icon={Link2} label={tr("Links")} value={counts.links} note={tr("On your card")} />
         </div>
       </motion.section>
 
       <motion.div variants={itemVariants} className="grid gap-4 lg:grid-cols-3">
         <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-bold">Last 7 days</h2>
+            <h2 className="text-lg font-bold">{tr("Last 7 days")}</h2>
             <div className="flex gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-sand" /> Views
+                <span className="h-2.5 w-2.5 rounded-sm bg-sand" /> {tr("Views")}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Taps
+                <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> {tr("Taps")}
               </span>
             </div>
           </div>
@@ -437,14 +458,18 @@ function DashboardPage() {
                 <li
                   key={day.key}
                   className="text-center"
-                  aria-label={`${day.date.toLocaleDateString(undefined, { weekday: "long" })}: ${day.views} views, ${day.taps} taps`}
+                  aria-label={tr("{day}: {views} views, {taps} taps", {
+                    day: date(day.date, { weekday: "long" }),
+                    views: day.views,
+                    taps: day.taps,
+                  })}
                 >
                   <div className="flex h-32 items-end justify-center gap-0.5 sm:gap-1">
                     <Bar value={day.views} max={weekMax} className="bg-sand" />
                     <Bar value={day.taps} max={weekMax} className="bg-primary" />
                   </div>
                   <div className="mt-2 text-xs font-medium text-muted-foreground">
-                    {day.date.toLocaleDateString(undefined, { weekday: "short" })}
+                    {date(day.date, { weekday: "short" })}
                   </div>
                 </li>
               ))}
@@ -452,11 +477,11 @@ function DashboardPage() {
           ) : (
             <div className="mt-4 rounded-2xl bg-secondary/40 p-6 text-center">
               <p className="text-sm text-muted-foreground">
-                No visits this week. Share your card to get some.
+                {tr("No visits this week. Share your card to get some.")}
               </p>
               <Button asChild variant="hero" size="sm" className="mt-3">
                 <Link to="/share">
-                  <Share2 /> Share your card
+                  <Share2 /> {tr("Share your card")}
                 </Link>
               </Button>
             </div>
@@ -464,15 +489,15 @@ function DashboardPage() {
         </section>
 
         <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
-          <h2 className="text-lg font-bold">Top links</h2>
-          <p className="text-xs text-muted-foreground">Last 30 days</p>
+          <h2 className="text-lg font-bold">{tr("Top links")}</h2>
+          <p className="text-xs text-muted-foreground">{tr("Last 30 days")}</p>
           {topLinks.length > 0 ? (
             <ol className="mt-4 space-y-3">
               {topLinks.map((link) => (
                 <li key={link.id}>
                   <div className="flex justify-between gap-3 text-sm">
                     <span className="truncate font-medium capitalize">{link.label}</span>
-                    <span className="font-semibold tabular-nums">{link.count}</span>
+                    <span className="font-semibold tabular-nums">{num(link.count)}</span>
                   </div>
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-secondary">
                     <div
@@ -485,89 +510,36 @@ function DashboardPage() {
             </ol>
           ) : (
             <p className="mt-4 text-sm text-muted-foreground">
-              Your most tapped links will show up here.
+              {tr("Your most tapped links will show up here.")}
             </p>
           )}
           <Link
             to="/links"
             className="mt-3 flex min-h-11 items-center justify-between text-sm font-semibold text-primary"
           >
-            See all links <ArrowRight className="h-4 w-4" />
+            {tr("See all links")} <ArrowRight className="h-4 w-4" />
           </Link>
         </section>
       </motion.div>
-
-      {/* Card Setup Checklist (if not 100% complete) */}
-      {!loading && !isProfileComplete && (
-        <motion.section
-          variants={itemVariants}
-          className="rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-soft"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="text-base font-bold">Card Setup Checklist</h2>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Complete these steps so your public profile looks professional when tapped.
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-primary">
-              {completedSteps} of {checklist.length} Complete
-            </span>
-          </div>
-
-          {/* Progress bar with smooth width reveal */}
-          <div className="mt-3 h-2 w-full rounded-full bg-secondary overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${(completedSteps / checklist.length) * 100}%` }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="h-full bg-gradient-primary rounded-full"
-            />
-          </div>
-
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {checklist.map((item) => (
-              <Link
-                key={item.id}
-                to={item.to}
-                className="flex items-center justify-between rounded-xl border border-border/60 bg-secondary/30 p-3 hover:bg-secondary/60 hover:border-primary/40 transition-colors"
-              >
-                <div className="flex items-center gap-2.5 text-xs font-medium">
-                  {item.done ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  ) : (
-                    <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-                  )}
-                  <span
-                    className={item.done ? "line-through text-muted-foreground" : "text-foreground"}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-                {!item.done && <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />}
-              </Link>
-            ))}
-          </div>
-        </motion.section>
-      )}
 
       {/* Quick QR Dialog Modal */}
       <Dialog open={qrOpen} onOpenChange={setQrOpen}>
         <DialogContent className="sm:max-w-sm max-w-[90vw] p-6 text-center">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold">Scan to open my card</DialogTitle>
+            <DialogTitle className="text-lg font-bold">{tr("Scan to open my card")}</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Let someone point their phone camera at this code.
+              {tr("Let someone point their phone camera at this code.")}
             </DialogDescription>
           </DialogHeader>
 
           {qrDataUrl && (
             <div className="my-4 flex justify-center">
               <div className="rounded-2xl border border-border bg-white p-3 shadow-soft">
-                <img src={qrDataUrl} alt="Quick QR Code" className="h-56 w-56 object-contain" />
+                <img
+                  src={qrDataUrl}
+                  alt={tr("Quick QR Code")}
+                  className="h-56 w-56 object-contain"
+                />
               </div>
             </div>
           )}
@@ -579,7 +551,7 @@ function DashboardPage() {
               onClick={handleCopyLink}
               className="transition-smooth"
             >
-              <Copy className="h-4 w-4" /> Copy Link
+              <Copy className="h-4 w-4" /> {tr("Copy Link")}
             </Button>
             <Button
               variant="hero"
@@ -587,7 +559,7 @@ function DashboardPage() {
               onClick={handleDownloadQr}
               className="transition-smooth"
             >
-              <Download className="h-4 w-4" /> Download
+              <Download className="h-4 w-4" /> {tr("Download")}
             </Button>
           </div>
         </DialogContent>
@@ -596,7 +568,7 @@ function DashboardPage() {
       {/* New User Onboarding Wizard */}
       <OnboardingWizard
         userId={user?.id}
-        hasCompletedProfile={!!profile?.username}
+        hasCompletedProfile={!!profile?.username || !isMainCard}
         forceOpen={wizardOpen}
         onClose={() => setWizardOpen(false)}
       />
@@ -659,11 +631,12 @@ function Stat({
 }
 
 function Bar({ value, max, className }: { value: number; max: number; className: string }) {
+  const { num } = useTr();
   return (
     <div className="flex h-full w-full max-w-5 flex-col items-center justify-end">
       {value > 0 && (
         <span className="mb-1 text-xs font-semibold tabular-nums text-muted-foreground">
-          {value}
+          {num(value)}
         </span>
       )}
       <div

@@ -240,6 +240,11 @@
     letter-spacing: -0.02em;
     font-weight: 700;
   }
+
+  /* Bangla letters hang from one line, so they can't be pushed together */
+  :lang(bn) :is(h1, h2, h3, h4, .tracking-tight) {
+    letter-spacing: normal;
+  }
 }
 
 @utility bg-night {

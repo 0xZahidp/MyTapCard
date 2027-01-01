@@ -21,7 +21,9 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { LanguageAndEmails } from "@/components/settings/language-and-emails";
 import { getOAuthRedirectUrl } from "@/lib/oauth";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — MyTapCard" }] }),
@@ -29,6 +31,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 });
 
 function SettingsPage() {
+  const { tr, date, num } = useTr();
   const { user } = useAuth();
   const { isPro, proUntil, referralCode } = useProStatus();
   const [currentPwd, setCurrentPwd] = useState("");
@@ -116,7 +119,7 @@ function SettingsPage() {
       toast.error(error.message);
       return;
     }
-    toast.success("Request submitted — admins will review it.");
+    toast.success(tr("Request submitted — admins will review it."));
     setReqStatus("pending");
     setReqMsg("");
   }
@@ -127,7 +130,7 @@ function SettingsPage() {
   function copyRef() {
     if (!referralUrl) return;
     navigator.clipboard.writeText(referralUrl);
-    toast.success("Referral link copied");
+    toast.success(tr("Referral link copied"));
   }
 
   const hasExistingPassword =
@@ -138,19 +141,19 @@ function SettingsPage() {
 
   async function changePassword() {
     if (hasExistingPassword && !currentPwd) {
-      toast.error("Please enter your current password");
+      toast.error(tr("Please enter your current password"));
       return;
     }
     if (pwd.length < 8) {
-      toast.error("Password must be at least 8 characters");
+      toast.error(tr("Password must be at least 8 characters"));
       return;
     }
     if (pwd !== pwd2) {
-      toast.error("Passwords don't match");
+      toast.error(tr("Passwords don't match"));
       return;
     }
     if (hasExistingPassword && currentPwd === pwd) {
-      toast.error("New password must be different from current password");
+      toast.error(tr("New password must be different from current password"));
       return;
     }
 
@@ -164,7 +167,7 @@ function SettingsPage() {
 
       if (verifyError) {
         setSavingPwd(false);
-        toast.error("Current password is incorrect");
+        toast.error(tr("Current password is incorrect"));
         return;
       }
     }
@@ -178,7 +181,7 @@ function SettingsPage() {
     setCurrentPwd("");
     setPwd("");
     setPwd2("");
-    toast.success("Password updated successfully");
+    toast.success(tr("Password updated successfully"));
   }
 
   async function linkGoogle() {
@@ -196,7 +199,7 @@ function SettingsPage() {
       return;
     }
 
-    toast.info("Opening Google connection…");
+    toast.info(tr("Opening Google connection…"));
     setLinking(false);
   }
 
@@ -214,7 +217,7 @@ function SettingsPage() {
       toast.error(error.message);
       return;
     }
-    toast.success("Google disconnected");
+    toast.success(tr("Google disconnected"));
     setIdentities((prev) => prev.filter((i) => i.provider !== "google"));
   }
 
@@ -223,9 +226,9 @@ function SettingsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Settings</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tr("Settings")}</h1>
         <p className="mt-1 text-muted-foreground">
-          Account security and connected sign-in methods.
+          {tr("Your plan, language, emails and how you sign in.")}
         </p>
       </header>
 
@@ -233,16 +236,14 @@ function SettingsPage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Sparkles className="h-4 w-4" /> Plan
+              <Sparkles className="h-4 w-4" /> {tr("Plan")}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {isPro ? "Pro features unlocked." : "Free plan — request Pro to unlock everything."}
+              {isPro
+                ? tr("Pro features unlocked.")
+                : tr("Free plan — request Pro to unlock everything.")}
               {proUntil && new Date(proUntil).getTime() > Date.now() && (
-                <>
-                  {" "}
-                  Trial / referral Pro until{" "}
-                  <strong>{new Date(proUntil).toLocaleDateString()}</strong>.
-                </>
+                <> {tr("Pro until {date}.", { date: date(proUntil) })}</>
               )}
             </p>
           </div>
@@ -251,65 +252,67 @@ function SettingsPage() {
           >
             {isPro ? (
               <>
-                <Crown className="mr-1 inline h-3 w-3" /> PRO
+                <Crown className="mr-1 inline h-3 w-3" /> {tr("PRO")}
               </>
             ) : (
-              "FREE"
+              tr("FREE")
             )}
           </div>
         </div>
         {!isPro && (
           <div className="mt-4 space-y-2">
-            <Label htmlFor="reqmsg">Request Pro upgrade</Label>
+            <Label htmlFor="reqmsg">{tr("Request Pro upgrade")}</Label>
             <Textarea
               id="reqmsg"
               rows={2}
               value={reqMsg}
               onChange={(e) => setReqMsg(e.target.value)}
-              placeholder="Tell admins why you need Pro (optional)"
+              placeholder={tr("Tell admins why you need Pro (optional)")}
             />
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-muted-foreground">
                 {reqStatus === "pending"
-                  ? "Your previous request is awaiting review."
+                  ? tr("Your previous request is awaiting review.")
                   : reqStatus === "rejected"
-                    ? "Last request was rejected — you can submit again."
-                    : "An admin will review your request."}
+                    ? tr("Last request was rejected — you can submit again.")
+                    : tr("An admin will review your request.")}
               </span>
               <Button variant="hero" onClick={requestPro} disabled={reqStatus === "pending"}>
-                <Crown className="h-4 w-4" /> {reqStatus === "pending" ? "Pending…" : "Request Pro"}
+                <Crown className="h-4 w-4" />{" "}
+                {reqStatus === "pending" ? tr("Pending…") : tr("Request Pro")}
               </Button>
             </div>
           </div>
         )}
       </section>
 
+      {user && <LanguageAndEmails userId={user.id} />}
+
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <Gift className="h-4 w-4" /> Refer & earn
+          <Gift className="h-4 w-4" /> {tr("Refer & earn")}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Get <strong>3 days of Pro</strong> for each friend who signs up. Up to 10 rewards per
-          rolling 30 days.
+          {tr("Get 3 days of Pro for each friend who signs up. Up to 10 rewards in 30 days.")}
         </p>
         <div className="mt-3 flex gap-2">
           <Input readOnly value={referralUrl} className="font-mono text-xs" />
           <Button variant="outline" onClick={copyRef}>
-            <Copy className="h-4 w-4" /> Copy
+            <Copy className="h-4 w-4" /> {tr("Copy")}
           </Button>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-3 text-center">
           <div className="rounded-xl bg-secondary/50 p-3">
-            <div className="text-2xl font-bold">{referralCount}</div>
-            <div className="text-xs text-muted-foreground">Total referrals</div>
+            <div className="text-2xl font-bold">{num(referralCount)}</div>
+            <div className="text-xs text-muted-foreground">{tr("Total referrals")}</div>
           </div>
           <div className="rounded-xl bg-secondary/50 p-3">
-            <div className="text-2xl font-bold">{monthRewards}</div>
-            <div className="text-xs text-muted-foreground">Rewards this month</div>
+            <div className="text-2xl font-bold">{num(monthRewards)}</div>
+            <div className="text-xs text-muted-foreground">{tr("Rewards this month")}</div>
           </div>
           <div className="rounded-xl bg-gradient-gold/40 p-3">
-            <div className="text-2xl font-bold">{remainingThisMonth}</div>
-            <div className="text-xs text-muted-foreground">Remaining capacity</div>
+            <div className="text-2xl font-bold">{num(remainingThisMonth)}</div>
+            <div className="text-xs text-muted-foreground">{tr("Remaining capacity")}</div>
           </div>
         </div>
         {referrals.length > 0 && (
@@ -317,23 +320,21 @@ function SettingsPage() {
             <table className="w-full text-sm">
               <thead className="bg-secondary/50 text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 text-left">Friend</th>
-                  <th className="px-3 py-2 text-left">Joined</th>
-                  <th className="px-3 py-2 text-right">Reward</th>
+                  <th className="px-3 py-2 text-left">{tr("Friend")}</th>
+                  <th className="px-3 py-2 text-left">{tr("Joined")}</th>
+                  <th className="px-3 py-2 text-right">{tr("Reward")}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleReferrals.map((r) => (
                   <tr key={r.id} className="border-t border-border">
                     <td className="px-3 py-2">{r.name ?? r.referred_id.slice(0, 8)}</td>
-                    <td className="px-3 py-2 text-muted-foreground">
-                      {new Date(r.created_at).toLocaleDateString()}
-                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{date(r.created_at)}</td>
                     <td className="px-3 py-2 text-right">
                       {r.rewarded ? (
-                        <span className="font-medium text-primary">+3 days Pro</span>
+                        <span className="font-medium text-primary">{tr("+3 days Pro")}</span>
                       ) : (
-                        <span className="text-muted-foreground">capped</span>
+                        <span className="text-muted-foreground">{tr("capped")}</span>
                       )}
                     </td>
                   </tr>
@@ -342,7 +343,7 @@ function SettingsPage() {
             </table>
             <div className="flex items-center justify-between gap-3 border-t border-border bg-secondary/30 px-3 py-2">
               <div className="text-xs text-muted-foreground">
-                Page {referralPage} of {referralPageCount}
+                {tr("Page {page} of {total}", { page: referralPage, total: referralPageCount })}
               </div>
               <div className="flex gap-1">
                 <Button
@@ -351,7 +352,7 @@ function SettingsPage() {
                   onClick={() => setReferralPage((page) => Math.max(1, page - 1))}
                   disabled={referralPage <= 1}
                 >
-                  <ChevronLeft className="h-4 w-4" /> Prev
+                  <ChevronLeft className="h-4 w-4" /> {tr("Prev")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -359,7 +360,7 @@ function SettingsPage() {
                   onClick={() => setReferralPage((page) => Math.min(referralPageCount, page + 1))}
                   disabled={referralPage >= referralPageCount}
                 >
-                  Next <ChevronRight className="h-4 w-4" />
+                  {tr("Next")} <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -369,43 +370,49 @@ function SettingsPage() {
 
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <KeyRound className="h-4 w-4" /> Change password
+          <KeyRound className="h-4 w-4" /> {tr("Change password")}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Use at least 8 characters. We recommend a unique passphrase.
+          {tr("Use at least 8 characters. We recommend a unique passphrase.")}
         </p>
         <div className="mt-4 space-y-3">
           {hasExistingPassword && (
             <div className="space-y-2">
-              <Label htmlFor="current-pwd">Current password</Label>
+              <Label htmlFor="current-pwd">{tr("Current password")}</Label>
               <PasswordField
+                showLabel={tr("Show password")}
+                hideLabel={tr("Hide password")}
                 id="current-pwd"
                 value={currentPwd}
                 onChange={(e) => setCurrentPwd(e.target.value)}
                 autoComplete="current-password"
-                placeholder="Enter your current password"
+                placeholder={tr("Enter your current password")}
               />
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="pwd">New password</Label>
+              <Label htmlFor="pwd">{tr("New password")}</Label>
               <PasswordField
+                showLabel={tr("Show password")}
+                hideLabel={tr("Hide password")}
                 id="pwd"
                 value={pwd}
                 onChange={(e) => setPwd(e.target.value)}
                 autoComplete="new-password"
-                placeholder="At least 8 characters"
+                placeholder={tr("At least 8 characters")}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="pwd2">Confirm new password</Label>
+              <Label htmlFor="pwd2">{tr("Confirm new password")}</Label>
               <PasswordField
+                showLabel={tr("Show password")}
+                hideLabel={tr("Hide password")}
                 id="pwd2"
                 value={pwd2}
                 onChange={(e) => setPwd2(e.target.value)}
                 autoComplete="new-password"
-                placeholder="Repeat new password"
+                placeholder={tr("Repeat new password")}
               />
             </div>
           </div>
@@ -416,17 +423,17 @@ function SettingsPage() {
             onClick={changePassword}
             disabled={savingPwd || (hasExistingPassword ? !currentPwd : false) || !pwd || !pwd2}
           >
-            {savingPwd ? "Updating…" : "Update password"}
+            {savingPwd ? tr("Updating…") : tr("Update password")}
           </Button>
         </div>
       </section>
 
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <LinkIcon className="h-4 w-4" /> Connected accounts
+          <LinkIcon className="h-4 w-4" /> {tr("Connected accounts")}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Sign in faster by linking your Google account.
+          {tr("Sign in faster by linking your Google account.")}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/30 p-4">
           <div className="flex items-center gap-3">
@@ -434,26 +441,28 @@ function SettingsPage() {
               <span className="text-lg font-bold">G</span>
             </div>
             <div>
-              <div className="font-semibold">Google</div>
+              <div className="font-semibold">{tr("Google")}</div>
               <div className="text-xs text-muted-foreground">
-                {hasGoogle ? "Connected" : "Not connected"}
+                {hasGoogle ? tr("Connected") : tr("Not connected")}
               </div>
             </div>
           </div>
           {hasGoogle ? (
             <Button variant="outline" size="sm" onClick={unlinkGoogle} disabled={unlinking}>
-              {unlinking ? "Disconnecting…" : "Disconnect"}
+              {unlinking ? tr("Disconnecting…") : tr("Disconnect")}
             </Button>
           ) : (
             <Button variant="hero" size="sm" onClick={linkGoogle} disabled={linking}>
-              {linking ? "Opening…" : "Connect Google"}
+              {linking ? tr("Opening…") : tr("Connect Google")}
             </Button>
           )}
         </div>
         <div className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            We never post on your behalf. Linking is used solely to let you sign in with one tap.
+            {tr(
+              "We never post on your behalf. Linking is used solely to let you sign in with one tap.",
+            )}
           </span>
         </div>
       </section>

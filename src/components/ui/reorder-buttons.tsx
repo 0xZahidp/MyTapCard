@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { ChevronUp, ChevronDown } from "lucide-react";
+import { useTr } from "@/hooks/use-tr";
 
 interface Props {
   index: number;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export function ReorderButtons({ index, total, onMove, vertical = false }: Props) {
+  const { tr } = useTr();
   return (
     <div className={vertical ? "flex flex-col" : "flex items-center"}>
       <Button
@@ -17,8 +19,8 @@ export function ReorderButtons({ index, total, onMove, vertical = false }: Props
         className="h-7 w-7"
         disabled={index === 0}
         onClick={() => onMove(-1)}
-        title="Move up"
-        aria-label="Move up"
+        title={tr("Move up")}
+        aria-label={tr("Move up")}
       >
         <ChevronUp className="h-4 w-4" />
       </Button>
@@ -28,8 +30,8 @@ export function ReorderButtons({ index, total, onMove, vertical = false }: Props
         className="h-7 w-7"
         disabled={index >= total - 1}
         onClick={() => onMove(1)}
-        title="Move down"
-        aria-label="Move down"
+        title={tr("Move down")}
+        aria-label={tr("Move down")}
       >
         <ChevronDown className="h-4 w-4" />
       </Button>
