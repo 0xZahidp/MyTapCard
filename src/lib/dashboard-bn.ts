@@ -639,6 +639,37 @@ export const DASHBOARD_BN: Record<string, string> = {
   "We never post on your behalf. Linking is used solely to let you sign in with one tap.":
     "আপনার হয়ে আমরা কিছু পোস্ট করি না। এটি শুধু এক ট্যাপে সাইন ইন করার জন্য।",
 
+  // Your data
+  "Your data": "আপনার তথ্য",
+  "Download my data": "আমার তথ্য ডাউনলোড",
+  "One file with your cards, links, visits and payments.":
+    "কার্ড, লিংক, ভিজিট ও পেমেন্ট, সব এক ফাইলে।",
+  "Collecting…": "জড়ো করা হচ্ছে…",
+  "Your data is downloaded": "আপনার তথ্য ডাউনলোড হয়েছে",
+  "Your data couldn't be collected. Please try again.": "তথ্য আনা যায়নি। আবার চেষ্টা করুন।",
+  "Delete my account": "আমার অ্যাকাউন্ট মুছুন",
+  "Removes your cards and everything in them, forever.":
+    "আপনার কার্ড ও ভেতরের সবকিছু চিরতরে মুছে যাবে।",
+  "Delete account": "অ্যাকাউন্ট মুছুন",
+  "Delete your account?": "অ্যাকাউন্ট মুছে ফেলবেন?",
+  "This can't be undone, and we can't bring anything back.":
+    "একবার মুছলে আর কিছুই ফেরত আনা যাবে না।",
+  "All your cards, links, photos and visits are deleted.":
+    "সব কার্ড, লিংক, ছবি ও ভিজিটের হিসাব মুছে যাবে।",
+  "Your QR codes and NFC tags stop working.": "আপনার QR কোড ও NFC ট্যাগ আর কাজ করবে না।",
+  "Someone else can take your username.": "আপনার ইউজারনেম অন্য কেউ নিতে পারবেন।",
+  "Pro time that is left is not paid back.": "প্রো-এর বাকি সময়ের টাকা ফেরত দেওয়া হয় না।",
+  "Type {email} to confirm": "নিশ্চিত করতে {email} লিখুন",
+  "Deleting…": "মোছা হচ্ছে…",
+  "Delete forever": "চিরতরে মুছুন",
+  "Keep my account": "অ্যাকাউন্ট রাখুন",
+  "Your account is deleted": "আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে",
+  "This isn't the email address of your account.": "এটি আপনার অ্যাকাউন্টের ইমেইল নয়।",
+  "Your password isn't right.": "পাসওয়ার্ড ঠিক নয়।",
+  "An admin account can't be deleted here.": "অ্যাডমিন অ্যাকাউন্ট এখান থেকে মোছা যায় না।",
+  "Your account couldn't be deleted. Please try again.":
+    "অ্যাকাউন্ট মোছা যায়নি। আবার চেষ্টা করুন।",
+
   // Share
   "Business card": "বিজনেস কার্ড",
   "10 per A4 — 85×55 mm": "A4-এ ১০টি, ৮৫×৫৫ মিমি",

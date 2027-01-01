@@ -80,6 +80,7 @@ take Pro away on the same page.
       Again** in the [Sharing Debugger](https://developers.facebook.com/tools/debug/)
 - [ ] Sign up, sign in, Google sign-in and "Forgot password" (packages were updated)
 - [ ] Links: delete a group, then tap **Undo**
+- [ ] With a test account only: **Settings** → **Your data**, download the file, then delete the account
 
 ## 4. Get the code at home
 
@@ -142,6 +143,11 @@ The logos belong to the banks. They are only there to show which bank an account
   The emails use the same language. The printed business card (PDF) stays in English.
 - **More than one card:** up to 5 for each account, with Pro. When Pro ends, the extra cards are hidden
   but not deleted, and they come back with Pro. The Admin page shows one row for each person.
+- **Deleting an account** (Settings → Your data) removes it for good: cards, links, photos, visits, Pro
+  requests and also the payment records. Save what you need for your bookkeeping somewhere else. Admin
+  accounts can't be deleted there.
+- **Automatic checks:** GitHub checks types, code style, the build and package security after every push
+  and every Monday. See the **Actions** tab of the repository. They don't stop Vercel from deploying.
 - **Supabase CLI:** don't run `supabase db push` on the live database. Its list of files that ran stops
   at December 2, 2026 and doesn't match this project, so it could run old files again. Run single files.
 - **Made outside this project:** the live database has `card_leads`, `card_campaigns`, `extra_cards` and

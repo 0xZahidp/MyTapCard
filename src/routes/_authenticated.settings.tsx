@@ -22,6 +22,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { InstallApp } from "@/components/install-app";
+import { YourData } from "@/components/settings/your-data";
 import { LanguageAndEmails } from "@/components/settings/language-and-emails";
 import { getOAuthRedirectUrl } from "@/lib/oauth";
 import { useTr } from "@/hooks/use-tr";
@@ -469,6 +470,8 @@ function SettingsPage() {
           </span>
         </div>
       </section>
+
+      {user && <YourData user={user} />}
     </div>
   );
 }
