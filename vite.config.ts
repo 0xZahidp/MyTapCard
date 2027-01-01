@@ -11,7 +11,14 @@ import { nitro } from "nitro/vite";
 // the production build emits .output/server/index.mjs for Vercel to run.
 export default defineConfig({
   cloudflare: false,
-  plugins: [nitro({ preset: "vercel", vercel: { functions: { maxDuration: 60 } } })],
+  plugins: [
+    nitro({
+      preset: "vercel",
+      vercel: { functions: { maxDuration: 60 } },
+      // These load a .wasm file from their own folder, so they can't be bundled
+      traceDeps: ["harfbuzzjs", "@jsquash/webp"],
+    }),
+  ],
   tanstackStart: {
     server: { entry: "server" },
   },

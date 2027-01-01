@@ -19,6 +19,7 @@ import {
   InternationalCheckout,
   type PaymentOrder,
 } from "@/components/payments/international-checkout";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/subscription")({
   head: () => ({ meta: [{ title: "Subscription — MyTapCard" }] }),
@@ -55,6 +56,16 @@ interface PaymentMethod {
   instructions: string | null;
 }
 
+const PRO_FEATURES = [
+  "Up to 5 cards, for example one for work and one for friends",
+  "Short usernames with 3 or 4 characters",
+  "Your card without the MyTapCard name on it",
+  "Verified badge next to your name",
+  "Links that show and hide on a schedule",
+  "Email signature with your card link",
+  "See which visits came from your QR code or NFC card",
+];
+
 const KIND_LABEL: Record<string, { label: string; icon: any; tone: string }> = {
   buy: { label: "Buy Pro", icon: Crown, tone: "default" },
   extend: { label: "Extend Pro", icon: Repeat, tone: "secondary" },
@@ -62,6 +73,7 @@ const KIND_LABEL: Record<string, { label: string; icon: any; tone: string }> = {
 };
 
 function SubscriptionPage() {
+  const { tr, date, dateTime } = useTr();
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [requests, setRequests] = useState<Req[]>([]);
@@ -134,15 +146,15 @@ function SubscriptionPage() {
   async function submit() {
     if (!user || !activeKind) return;
     if (pendingKinds.has(activeKind)) {
-      toast.error("You already have a pending request of this kind");
+      toast.error(tr("You already have a pending request of this kind"));
       return;
     }
     if (activeKind !== "cancel" && !paymentRef.trim()) {
-      toast.error("Please paste your payment transaction ID / reference");
+      toast.error(tr("Please paste your payment transaction ID / reference"));
       return;
     }
     if (activeKind !== "cancel" && !paymentMethod) {
-      toast.error("Please choose a payment method");
+      toast.error(tr("Please choose a payment method"));
       return;
     }
     setSubmitting(true);
@@ -168,7 +180,7 @@ function SubscriptionPage() {
       toast.error(error.message);
       return;
     }
-    toast.success("Request sent — admin will review shortly");
+    toast.success(tr("Request sent — admin will review shortly"));
     setActiveKind(null);
     setMessage("");
     setPaymentRef("");
@@ -180,9 +192,9 @@ function SubscriptionPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Subscription</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tr("Subscription")}</h1>
         <p className="mt-1 text-muted-foreground">
-          Manage your Pro plan — buy, extend or cancel anytime.
+          {tr("Manage your Pro plan — buy, extend or cancel anytime.")}
         </p>
       </header>
 
@@ -194,31 +206,44 @@ function SubscriptionPage() {
               {isPro ? <Crown className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
             </div>
             <div>
-              <div className="text-xs uppercase tracking-wider opacity-80">Current plan</div>
+              <div className="text-xs uppercase tracking-wider opacity-80">
+                {tr("Current plan")}
+              </div>
               <div className="text-2xl font-bold">
-                {profile?.is_pro ? "Pro" : trial ? "Pro (Trial)" : "Free"}
+                {profile?.is_pro ? tr("Pro") : trial ? tr("Pro (Trial)") : tr("Free")}
               </div>
               {proUntil && (
                 <div className="text-xs opacity-80">
-                  {trial ? "Active" : "Ends"} until {proUntil.toLocaleDateString()}
+                  {tr(trial ? "Until {date}" : "Ended on {date}", { date: date(proUntil) })}
                 </div>
               )}
             </div>
           </div>
           <Badge variant="secondary" className="bg-white/15 text-primary-foreground">
-            500 BDT or $5 USD / year
+            {tr("500 BDT or $5 USD / year")}
           </Badge>
         </div>
+      </section>
+
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-soft sm:p-6">
+        <h2 className="text-lg font-semibold">{tr("What you get with Pro")}</h2>
+        <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          {PRO_FEATURES.map((feature) => (
+            <li key={feature} className="flex items-start gap-2">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {tr(feature)}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Plan + actions */}
       <section className="grid gap-4 md:grid-cols-3">
         <ActionCard
           icon={Crown}
-          title="Buy Pro"
-          desc="Unlock all Pro features for a full year."
+          title={tr("Buy Pro")}
+          desc={tr("Unlock all Pro features for a full year.")}
           price="500 BDT / $5"
-          sub="365 days"
+          sub={tr("365 days")}
           variant="hero"
           disabled={isPro || pendingKinds.has("buy")}
           pending={pendingKinds.has("buy")}
@@ -226,10 +251,10 @@ function SubscriptionPage() {
         />
         <ActionCard
           icon={Repeat}
-          title="Extend Pro"
-          desc="Add another year to your current plan."
+          title={tr("Extend Pro")}
+          desc={tr("Add another year to your current plan.")}
           price="+500 BDT / $5"
-          sub="+365 days"
+          sub={tr("+365 days")}
           variant="default"
           disabled={pendingKinds.has("extend")}
           pending={pendingKinds.has("extend")}
@@ -237,10 +262,10 @@ function SubscriptionPage() {
         />
         <ActionCard
           icon={Ban}
-          title="Cancel Pro"
-          desc="Stop renewing and switch back to Free."
-          price="Free"
-          sub="No charge"
+          title={tr("Cancel Pro")}
+          desc={tr("Stop renewing and switch back to Free.")}
+          price={tr("Free")}
+          sub={tr("No charge")}
           variant="outline"
           disabled={!isPro || pendingKinds.has("cancel")}
           pending={pendingKinds.has("cancel")}
@@ -262,7 +287,7 @@ function SubscriptionPage() {
               ) : (
                 <Sparkles className="h-5 w-5 text-primary" />
               )}
-              {KIND_LABEL[activeKind].label}
+              {tr(KIND_LABEL[activeKind].label)}{" "}
             </h2>
             <Button variant="ghost" size="icon" onClick={() => setActiveKind(null)}>
               <X className="h-4 w-4" />
@@ -272,7 +297,7 @@ function SubscriptionPage() {
           {activeKind !== "cancel" && (
             <div className="mb-4 rounded-2xl border border-border bg-secondary/40 p-4 text-sm">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="font-semibold">Choose currency &amp; method</div>
+                <div className="font-semibold">{tr("Choose currency & method")}</div>
                 <div className="inline-flex rounded-lg border border-border bg-background p-1">
                   {(["BDT", "USD"] as const).map((curr) => (
                     <button
@@ -285,7 +310,7 @@ function SubscriptionPage() {
                           : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {PLAN_PRICES[curr].label} ({PLAN_PRICES[curr].region})
+                      {PLAN_PRICES[curr].label} ({tr(PLAN_PRICES[curr].region)})
                     </button>
                   ))}
                 </div>
@@ -303,22 +328,26 @@ function SubscriptionPage() {
                 <>
                   <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
                     <li>
-                      Choose a payment method and send{" "}
-                      <strong>{PLAN_PRICES[planCurrency].label}</strong> (for {PLAN_DAYS} days).
+                      {tr("Choose a payment method and send {price} (for {days} days).", {
+                        price: PLAN_PRICES[planCurrency].label,
+                        days: PLAN_DAYS,
+                      })}
                     </li>
-                    <li>Copy the transaction ID (TrxID) from the confirmation SMS.</li>
+                    <li>{tr("Copy the transaction ID (TrxID) from the confirmation SMS.")}</li>
                     <li>
-                      Paste it below and submit — your Pro is activated once an admin approves it.
+                      {tr(
+                        "Paste it below and submit — your Pro is activated once an admin approves it.",
+                      )}
                     </li>
                   </ol>
                   <div className="mt-3 grid gap-3 sm:grid-cols-[180px_1fr]">
                     <div>
                       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Payment method
+                        {tr("Payment method")}
                       </label>
                       <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                         <SelectTrigger className="bg-background">
-                          <SelectValue placeholder="Choose method" />
+                          <SelectValue placeholder={tr("Choose method")} />
                         </SelectTrigger>
                         <SelectContent>
                           {paymentMethods.map((method) => (
@@ -331,13 +360,13 @@ function SubscriptionPage() {
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Copy number / address
+                        {tr("Copy number / address")}
                       </label>
                       <div className="flex overflow-hidden rounded-md border border-border bg-background">
                         <input
                           readOnly
                           value={selectedPayment?.account ?? ""}
-                          placeholder="Choose a payment method"
+                          placeholder={tr("Choose a payment method")}
                           className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
                         />
                         <Button
@@ -348,10 +377,10 @@ function SubscriptionPage() {
                           onClick={() => {
                             if (!selectedPayment?.account) return;
                             navigator.clipboard.writeText(selectedPayment.account);
-                            toast.success(`${selectedPayment.label} copied`);
+                            toast.success(tr("{name} copied", { name: selectedPayment.label }));
                           }}
                         >
-                          <Copy className="h-4 w-4" /> Copy
+                          <Copy className="h-4 w-4" /> {tr("Copy")}
                         </Button>
                       </div>
                       {selectedPayment?.instructions && (
@@ -363,12 +392,12 @@ function SubscriptionPage() {
                   </div>
                   <div className="mt-3">
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Transaction / Reference ID
+                      {tr("Transaction / Reference ID")}
                     </label>
                     <input
                       value={paymentRef}
                       onChange={(e) => setPaymentRef(e.target.value)}
-                      placeholder="e.g. 9HK4A2B7"
+                      placeholder={tr("e.g. 9HK4A2B7")}
                       className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     />
                   </div>
@@ -379,10 +408,11 @@ function SubscriptionPage() {
 
           {activeKind === "cancel" && (
             <div className="mb-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-              <div className="font-semibold text-destructive">Cancel Pro</div>
+              <div className="font-semibold text-destructive">{tr("Cancel Pro")}</div>
               <p className="mt-1 text-muted-foreground">
-                Your Pro features will be turned off after admin processes this request. You won't
-                be charged again. You can buy Pro again anytime.
+                {tr(
+                  "Your Pro features will be turned off after admin processes this request. You won't be charged again. You can buy Pro again anytime.",
+                )}
               </p>
             </div>
           )}
@@ -390,26 +420,28 @@ function SubscriptionPage() {
           {(activeKind === "cancel" || planCurrency === "BDT") && (
             <>
               <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Note (optional)
+                {tr("Note (optional)")}
               </label>
               <Textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={
-                  activeKind === "cancel" ? "Reason for cancelling…" : "Anything we should know…"
+                  activeKind === "cancel"
+                    ? tr("Reason for cancelling…")
+                    : tr("Anything we should know…")
                 }
                 rows={3}
               />
               <div className="mt-4 flex justify-end gap-2">
                 <Button variant="ghost" onClick={() => setActiveKind(null)}>
-                  Back
+                  {tr("Back")}
                 </Button>
                 <Button
                   variant={activeKind === "cancel" ? "destructive" : "hero"}
                   onClick={submit}
                   disabled={submitting}
                 >
-                  {submitting ? "Submitting…" : `Submit ${KIND_LABEL[activeKind].label}`}
+                  {submitting ? tr("Submitting…") : tr("Send request")}
                 </Button>
               </div>
             </>
@@ -420,7 +452,7 @@ function SubscriptionPage() {
       {/* International payments history */}
       {intlPayments.length > 0 && (
         <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
-          <h2 className="mb-4 text-lg font-semibold">International payments</h2>
+          <h2 className="mb-4 text-lg font-semibold">{tr("International payments")}</h2>
           <div className="space-y-3">
             {intlPayments.map((p) => (
               <div
@@ -430,22 +462,26 @@ function SubscriptionPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 font-medium">
                     <span className="font-mono text-xs">{p.order_id}</span>
-                    <span>· {p.method === "binance_pay" ? "Binance Pay" : "Wise Transfer"}</span>
+                    <span>
+                      · {p.method === "binance_pay" ? tr("Binance Pay") : tr("Wise Transfer")}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       · {Number(p.expected_amount).toFixed(2)} {p.currency}
                     </span>
                   </div>
                   <div className="mt-0.5 text-xs text-muted-foreground">
-                    {new Date(p.created_at).toLocaleString()}
+                    {dateTime(p.created_at)}
                     {p.submitted_tx_id && (
                       <>
                         {" "}
-                        · Ref: <span className="font-mono">{p.submitted_tx_id}</span>
+                        · {tr("Ref:")} <span className="font-mono">{p.submitted_tx_id}</span>
                       </>
                     )}
                   </div>
                   {p.rejection_reason && (
-                    <p className="mt-1 text-xs text-destructive">Reason: {p.rejection_reason}</p>
+                    <p className="mt-1 text-xs text-destructive">
+                      {tr("Reason:")} {p.rejection_reason}
+                    </p>
                   )}
                 </div>
                 <Badge
@@ -457,7 +493,8 @@ function SubscriptionPage() {
                         : "secondary"
                   }
                 >
-                  {p.status}
+                  {" "}
+                  {tr(p.status)}{" "}
                 </Badge>
               </div>
             ))}
@@ -467,9 +504,9 @@ function SubscriptionPage() {
 
       {/* Request history */}
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
-        <h2 className="mb-4 text-lg font-semibold">Request history</h2>
+        <h2 className="mb-4 text-lg font-semibold">{tr("Request history")}</h2>
         {requests.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No subscription requests yet.</p>
+          <p className="text-sm text-muted-foreground">{tr("No subscription requests yet.")}</p>
         ) : (
           <div className="space-y-3">
             {requests.map((r) => {
@@ -482,7 +519,7 @@ function SubscriptionPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 font-medium">
                       <KindIcon className="h-4 w-4 text-muted-foreground" />
-                      {KIND_LABEL[r.kind]?.label ?? r.kind}
+                      {tr(KIND_LABEL[r.kind]?.label ?? r.kind)}
                       {r.amount && (
                         <span className="text-xs text-muted-foreground">
                           · {r.amount} {r.currency}
@@ -490,11 +527,11 @@ function SubscriptionPage() {
                       )}
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
-                      {new Date(r.created_at).toLocaleString()}
+                      {dateTime(r.created_at)}
                       {r.payment_ref && (
                         <>
                           {" "}
-                          · TrxID: <span className="font-mono">{r.payment_ref}</span>
+                          · {tr("TrxID:")} <span className="font-mono">{r.payment_ref}</span>
                         </>
                       )}
                     </div>
@@ -504,15 +541,15 @@ function SubscriptionPage() {
                   </div>
                   {r.status === "pending" ? (
                     <Badge variant="secondary">
-                      <Clock className="mr-1 h-3 w-3" /> Pending
+                      <Clock className="mr-1 h-3 w-3" /> {tr("Pending")}
                     </Badge>
                   ) : r.status === "approved" ? (
                     <Badge>
-                      <Check className="mr-1 h-3 w-3" /> Approved
+                      <Check className="mr-1 h-3 w-3" /> {tr("Approved")}
                     </Badge>
                   ) : (
                     <Badge variant="destructive">
-                      <X className="mr-1 h-3 w-3" /> Rejected
+                      <X className="mr-1 h-3 w-3" /> {tr("Rejected")}
                     </Badge>
                   )}
                 </div>
@@ -546,6 +583,7 @@ function ActionCard({
   pending?: boolean;
   variant: "hero" | "default" | "outline";
 }) {
+  const { tr } = useTr();
   return (
     <div className="flex flex-col rounded-3xl border border-border bg-card p-5 shadow-soft transition-smooth hover:-translate-y-0.5 hover:shadow-elegant">
       <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
@@ -558,7 +596,7 @@ function ActionCard({
         <div className="text-xs text-muted-foreground">{sub}</div>
       </div>
       <Button className="mt-4" variant={variant} onClick={onClick} disabled={disabled}>
-        {pending ? "Pending review…" : disabled && !pending ? "Not available" : title}
+        {pending ? tr("Pending review…") : disabled && !pending ? tr("Not available") : title}
       </Button>
     </div>
   );

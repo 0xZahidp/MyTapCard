@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { BD_BANKS, findBdBank } from "@/lib/payment-methods";
+import { useTr } from "@/hooks/use-tr";
 
 /** Choose a Bangladeshi bank from the list, or type one that isn't in it. */
 export function BankPicker({
@@ -22,6 +23,7 @@ export function BankPicker({
   value: string;
   onChange: (name: string) => void;
 }) {
+  const { tr } = useTr();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const chosen = findBdBank(value);
@@ -61,16 +63,16 @@ export function BankPicker({
             </span>
           )}
           <span className={`min-w-0 flex-1 truncate ${value ? "" : "text-muted-foreground"}`}>
-            {chosen?.name || value || "Choose your bank"}
+            {chosen?.name || value || tr("Choose your bank")}
           </span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] p-0">
         <Command shouldFilter={false}>
-          <CommandInput value={query} onValueChange={setQuery} placeholder="Search banks" />
+          <CommandInput value={query} onValueChange={setQuery} placeholder={tr("Search banks")} />
           <CommandList>
-            {!typed && <CommandEmpty>No banks found.</CommandEmpty>}
+            {!typed && <CommandEmpty>{tr("No banks found.")}</CommandEmpty>}
             <CommandGroup>
               {banks.map((bank) => (
                 <CommandItem key={bank.name} value={bank.name} onSelect={() => pick(bank.name)}>
@@ -81,7 +83,7 @@ export function BankPicker({
               ))}
               {typed && !findBdBank(typed) && (
                 <CommandItem value={`use ${typed}`} onSelect={() => pick(typed)}>
-                  <Landmark /> Use “{typed}”
+                  <Landmark /> {tr("Use “{name}”", { name: typed })}
                 </CommandItem>
               )}
             </CommandGroup>

@@ -23,15 +23,18 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedShareRouteImport } from './routes/_authenticated.share'
 import { Route as AuthenticatedSignatureRouteImport } from './routes/_authenticated.signature'
 import { Route as AuthenticatedSubscriptionRouteImport } from './routes/_authenticated.subscription'
+import { Route as ApiWeeklyEmailOffRouteImport } from './routes/api.weekly-email-off'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthRegisterRouteImport } from './routes/auth.register'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
 import { Route as ApiCronProRemindersRouteImport } from './routes/api.cron.pro-reminders'
+import { Route as ApiCronWeeklySummaryRouteImport } from './routes/api.cron.weekly-summary'
 import { Route as ApiPaymentsAdminReviewRouteImport } from './routes/api.payments.admin-review'
 import { Route as ApiPaymentsCreateRouteImport } from './routes/api.payments.create'
 import { Route as ApiPaymentsVerifyBinanceRouteImport } from './routes/api.payments.verify-binance'
+import { Route as ApiShareImageUsernameRouteImport } from './routes/api.share-image.$username'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -103,6 +106,11 @@ const AuthenticatedSubscriptionRoute =
     path: '/subscription',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const ApiWeeklyEmailOffRoute = ApiWeeklyEmailOffRouteImport.update({
+  id: '/api/weekly-email-off',
+  path: '/api/weekly-email-off',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -133,6 +141,11 @@ const ApiCronProRemindersRoute = ApiCronProRemindersRouteImport.update({
   path: '/api/cron/pro-reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronWeeklySummaryRoute = ApiCronWeeklySummaryRouteImport.update({
+  id: '/api/cron/weekly-summary',
+  path: '/api/cron/weekly-summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPaymentsAdminReviewRoute = ApiPaymentsAdminReviewRouteImport.update({
   id: '/api/payments/admin-review',
   path: '/api/payments/admin-review',
@@ -149,6 +162,11 @@ const ApiPaymentsVerifyBinanceRoute =
     path: '/api/payments/verify-binance',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiShareImageUsernameRoute = ApiShareImageUsernameRouteImport.update({
+  id: '/api/share-image/$username',
+  path: '/api/share-image/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,15 +182,18 @@ export interface FileRoutesByFullPath {
   '/share': typeof AuthenticatedShareRoute
   '/signature': typeof AuthenticatedSignatureRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/weekly-email-off': typeof ApiWeeklyEmailOffRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
+  '/api/cron/weekly-summary': typeof ApiCronWeeklySummaryRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
+  '/api/share-image/$username': typeof ApiShareImageUsernameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -188,15 +209,18 @@ export interface FileRoutesByTo {
   '/share': typeof AuthenticatedShareRoute
   '/signature': typeof AuthenticatedSignatureRoute
   '/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/weekly-email-off': typeof ApiWeeklyEmailOffRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
+  '/api/cron/weekly-summary': typeof ApiCronWeeklySummaryRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
+  '/api/share-image/$username': typeof ApiShareImageUsernameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -214,15 +238,18 @@ export interface FileRoutesById {
   '/_authenticated/share': typeof AuthenticatedShareRoute
   '/_authenticated/signature': typeof AuthenticatedSignatureRoute
   '/_authenticated/subscription': typeof AuthenticatedSubscriptionRoute
+  '/api/weekly-email-off': typeof ApiWeeklyEmailOffRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
+  '/api/cron/weekly-summary': typeof ApiCronWeeklySummaryRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
   '/api/payments/create': typeof ApiPaymentsCreateRoute
   '/api/payments/verify-binance': typeof ApiPaymentsVerifyBinanceRoute
+  '/api/share-image/$username': typeof ApiShareImageUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,15 +267,18 @@ export interface FileRouteTypes {
     | '/share'
     | '/signature'
     | '/subscription'
+    | '/api/weekly-email-off'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
     | '/api/cron/pro-reminders'
+    | '/api/cron/weekly-summary'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
+    | '/api/share-image/$username'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -264,15 +294,18 @@ export interface FileRouteTypes {
     | '/share'
     | '/signature'
     | '/subscription'
+    | '/api/weekly-email-off'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
     | '/api/cron/pro-reminders'
+    | '/api/cron/weekly-summary'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
+    | '/api/share-image/$username'
   id:
     | '__root__'
     | '/'
@@ -289,30 +322,36 @@ export interface FileRouteTypes {
     | '/_authenticated/share'
     | '/_authenticated/signature'
     | '/_authenticated/subscription'
+    | '/api/weekly-email-off'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
     | '/api/cron/pro-reminders'
+    | '/api/cron/weekly-summary'
     | '/api/payments/admin-review'
     | '/api/payments/create'
     | '/api/payments/verify-binance'
+    | '/api/share-image/$username'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   UsernameRoute: typeof UsernameRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  ApiWeeklyEmailOffRoute: typeof ApiWeeklyEmailOffRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   ApiCronProRemindersRoute: typeof ApiCronProRemindersRoute
+  ApiCronWeeklySummaryRoute: typeof ApiCronWeeklySummaryRoute
   ApiPaymentsAdminReviewRoute: typeof ApiPaymentsAdminReviewRoute
   ApiPaymentsCreateRoute: typeof ApiPaymentsCreateRoute
   ApiPaymentsVerifyBinanceRoute: typeof ApiPaymentsVerifyBinanceRoute
+  ApiShareImageUsernameRoute: typeof ApiShareImageUsernameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -415,6 +454,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSubscriptionRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/weekly-email-off': {
+      id: '/api/weekly-email-off'
+      path: '/api/weekly-email-off'
+      fullPath: '/api/weekly-email-off'
+      preLoaderRoute: typeof ApiWeeklyEmailOffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/callback': {
       id: '/auth/callback'
       path: '/auth/callback'
@@ -457,6 +503,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronProRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/weekly-summary': {
+      id: '/api/cron/weekly-summary'
+      path: '/api/cron/weekly-summary'
+      fullPath: '/api/cron/weekly-summary'
+      preLoaderRoute: typeof ApiCronWeeklySummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/payments/admin-review': {
       id: '/api/payments/admin-review'
       path: '/api/payments/admin-review'
@@ -476,6 +529,13 @@ declare module '@tanstack/react-router' {
       path: '/api/payments/verify-binance'
       fullPath: '/api/payments/verify-binance'
       preLoaderRoute: typeof ApiPaymentsVerifyBinanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/share-image/$username': {
+      id: '/api/share-image/$username'
+      path: '/api/share-image/$username'
+      fullPath: '/api/share-image/$username'
+      preLoaderRoute: typeof ApiShareImageUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -517,15 +577,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   UsernameRoute: UsernameRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  ApiWeeklyEmailOffRoute: ApiWeeklyEmailOffRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthForgotPasswordRoute: AuthForgotPasswordRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   ApiCronProRemindersRoute: ApiCronProRemindersRoute,
+  ApiCronWeeklySummaryRoute: ApiCronWeeklySummaryRoute,
   ApiPaymentsAdminReviewRoute: ApiPaymentsAdminReviewRoute,
   ApiPaymentsCreateRoute: ApiPaymentsCreateRoute,
   ApiPaymentsVerifyBinanceRoute: ApiPaymentsVerifyBinanceRoute,
+  ApiShareImageUsernameRoute: ApiShareImageUsernameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

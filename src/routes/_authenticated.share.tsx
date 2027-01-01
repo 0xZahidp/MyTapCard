@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { Button } from "@/components/ui/button";
 import {
   Copy,
@@ -26,6 +27,7 @@ import {
 
 import { withSource } from "@/lib/visit-source";
 import { BusinessCardStudio } from "@/components/cards/business-card-studio";
+import { useTr } from "@/hooks/use-tr";
 
 type CardSize = "business" | "standard" | "large";
 const CARD_SIZES: Record<
@@ -50,7 +52,9 @@ export const Route = createFileRoute("/_authenticated/share")({
 type Visibility = "both" | "links" | "financial";
 
 function SharePage() {
+  const { tr } = useTr();
   const { user } = useAuth();
+  const { cardId } = useCard();
   const [username, setUsername] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [bio, setBio] = useState<string | null>(null);
@@ -63,17 +67,16 @@ function SharePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
     Promise.all([
       supabase
         .from("profiles")
         .select("username, display_name, bio, share_visibility" as any)
-        .eq("id", user.id)
+        .eq("id", cardId)
         .maybeSingle(),
       supabase
         .from("links")
         .select("type, value, platform")
-        .eq("user_id", user.id)
+        .eq("user_id", cardId)
         .in("type", ["phone", "email", "custom", "social"])
         .eq("hidden", false)
         .order("position")
@@ -94,15 +97,14 @@ function SharePage() {
             (l.platform === "whatsapp" || l.platform === "signal" || l.platform === "viber"),
         )?.value ||
         null;
-      const emailLink = links.find((l) => l.type === "email")?.value || user.email || null;
-      const webLink =
-        links.find((l) => l.type === "custom" || l.type === "social")?.value || null;
+      const emailLink = links.find((l) => l.type === "email")?.value || user?.email || null;
+      const webLink = links.find((l) => l.type === "custom" || l.type === "social")?.value || null;
       setPhone(phoneLink);
       setEmail(emailLink);
       setWebsite(webLink);
       setLoading(false);
     });
-  }, [user]);
+  }, [user, cardId]);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const baseUrl = username ? `${origin}/${username}` : null;
@@ -129,12 +131,11 @@ function SharePage() {
   }, [qrUrl]);
 
   async function updateVisibility(v: Visibility) {
-    if (!user) return;
     setVisibility(v);
     const { error } = await supabase
       .from("profiles")
       .update({ share_visibility: v } as any)
-      .eq("id", user.id);
+      .eq("id", cardId);
     if (error) toast.error(error.message);
   }
 
@@ -178,7 +179,7 @@ function SharePage() {
       `mytapcard-${username}-${visibility}.svg`,
       new Blob([svg], { type: "image/svg+xml" }),
     );
-    toast.success("SVG downloaded");
+    toast.success(tr("SVG downloaded"));
   }
 
   async function downloadQrPdf() {
@@ -203,7 +204,7 @@ function SharePage() {
       align: "center",
     });
     pdf.save(`mytapcard-${username}-${visibility}.pdf`);
-    toast.success("PDF downloaded");
+    toast.success(tr("PDF downloaded"));
   }
 
   async function downloadCardSheetPdf(size: CardSize = cardSize) {
@@ -249,7 +250,7 @@ function SharePage() {
       }
     }
     pdf.save(`mytapcard-${username}-cards-${size}.pdf`);
-    toast.success(`${cfg.label} sheet downloaded`);
+    toast.success(tr("Sheet downloaded"));
   }
 
   async function downloadAssetPack() {
@@ -309,7 +310,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
 `;
     downloadText(`mytapcard-${username}-nfc-instructions.txt`, instructions);
 
-    toast.success("Assets pack downloaded");
+    toast.success(tr("Assets pack downloaded"));
   }
 
   if (loading) return <PageLoader />;
@@ -317,14 +318,16 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Share your card</h1>
-        <p className="mt-1 text-muted-foreground">Share by link, QR code, or NFC tap card.</p>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tr("Share your card")}</h1>
+        <p className="mt-1 text-muted-foreground">
+          {tr("Share by link, QR code, or NFC tap card.")}
+        </p>
       </header>
 
       {!username ? (
         <div className="rounded-3xl border border-border bg-card p-8 text-center shadow-soft">
           <p className="text-muted-foreground">
-            Set a username on your <strong>Profile</strong> page to enable sharing.
+            {tr("Set a username on the Profile page first. Then you can share your card.")}
           </p>
         </div>
       ) : (
@@ -333,7 +336,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
             <div className="flex-1 min-w-0">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Share URL
+                {tr("Share URL")}
               </div>
               <div className="truncate font-mono text-sm">{shareUrl}</div>
             </div>
@@ -342,14 +345,14 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
               size="sm"
               onClick={() => {
                 navigator.clipboard.writeText(shareUrl!);
-                toast.success("Copied");
+                toast.success(tr("Copied"));
               }}
             >
-              <Copy className="h-4 w-4" /> Copy
+              <Copy className="h-4 w-4" /> {tr("Copy")}
             </Button>
             <Button asChild variant="ghost" size="sm">
               <a href={shareUrl!} target="_blank" rel="noreferrer">
-                <ExternalLink className="h-4 w-4" /> Open
+                <ExternalLink className="h-4 w-4" /> {tr("Open")}
               </a>
             </Button>
           </div>
@@ -358,11 +361,12 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
           <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
             <div className="mb-4">
               <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <Layers className="h-4 w-4" /> What to show
+                <Layers className="h-4 w-4" /> {tr("What to show")}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Choose which tabs visitors see when they open this share. The QR and link below
-                update automatically.
+                {tr(
+                  "Choose which tabs visitors see when they open this share. The QR and link below update automatically.",
+                )}
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -371,14 +375,14 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                   {
                     id: "both",
                     name: "Links + Financial",
-                    desc: "Both tabs visible",
+                    desc: tr("Both tabs visible"),
                     icon: Layers,
                   },
-                  { id: "links", name: "Links only", desc: "Hide payments", icon: Link2 },
+                  { id: "links", name: "Links only", desc: tr("Hide payments"), icon: Link2 },
                   {
                     id: "financial",
                     name: "Financial only",
-                    desc: "Just the wallet",
+                    desc: tr("Just the wallet"),
                     icon: Wallet,
                   },
                 ] as const
@@ -392,7 +396,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                   >
                     <opt.icon className="mt-0.5 h-5 w-5 text-primary" />
                     <div>
-                      <div className="text-sm font-semibold">{opt.name}</div>
+                      <div className="text-sm font-semibold">{tr(opt.name)}</div>
                       <div className="text-xs text-muted-foreground">{opt.desc}</div>
                     </div>
                   </button>
@@ -411,7 +415,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
               email={email}
               website={website}
               shareUrl={qrUrl ?? shareUrl}
-              userId={user?.id}
+              userId={cardId}
               onPhoneUpdate={(newPhone) => setPhone(newPhone)}
             />
           )}
@@ -431,7 +435,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                     {qr ? (
                       <img
                         src={qr}
-                        alt="QR code"
+                        alt={tr("QR code")}
                         className="h-64 w-64 rounded-2xl bg-cream p-3 shadow-soft"
                       />
                     ) : (
@@ -440,27 +444,27 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                   </div>
                 </div>
                 <div className="mt-5">
-                  <h2 className="text-xl font-bold">Ready-to-share card</h2>
+                  <h2 className="text-xl font-bold">{tr("Ready-to-share card")}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Download the QR or print a card sheet.
+                    {tr("Download the QR or print a card sheet.")}
                   </p>
                 </div>
               </div>
             </div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <Button variant="outline" onClick={() => generate()}>
-                <RefreshCw className="h-4 w-4" /> Regenerate
+                <RefreshCw className="h-4 w-4" /> {tr("Regenerate")}
               </Button>
               <Button variant="hero" asChild>
                 <a href={qr} download={`mytapcard-${username}-${visibility}.png`}>
-                  <Download className="h-4 w-4" /> PNG
+                  <Download className="h-4 w-4" /> {tr("PNG")}
                 </a>
               </Button>
               <Button variant="outline" onClick={downloadQrSvg}>
-                <FileImage className="h-4 w-4" /> SVG (vector)
+                <FileImage className="h-4 w-4" /> {tr("SVG (vector)")}
               </Button>
               <Button variant="outline" onClick={downloadQrPdf}>
-                <FileText className="h-4 w-4" /> PDF
+                <FileText className="h-4 w-4" /> {tr("PDF")}
               </Button>
             </div>
 
@@ -468,7 +472,7 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
             <div className="px-6 pb-8 pt-8 text-left">
               <div className="mb-3 flex items-center gap-2">
                 <Printer className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-semibold">Printable card sheet (PDF)</h3>
+                <h3 className="text-sm font-semibold">{tr("Printable card sheet (PDF)")}</h3>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {(Object.keys(CARD_SIZES) as CardSize[]).map((id) => {
@@ -482,23 +486,24 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                       whileTap={{ scale: 0.98 }}
                       className={`rounded-2xl border-2 p-3 text-left transition-smooth ${active ? "border-primary bg-secondary/40" : "border-border hover:border-primary/40"}`}
                     >
-                      <div className="text-sm font-semibold">{cfg.label}</div>
-                      <div className="text-xs text-muted-foreground">{cfg.desc}</div>
+                      <div className="text-sm font-semibold">{tr(cfg.label)}</div>
+                      <div className="text-xs text-muted-foreground">{tr(cfg.desc)}</div>
                     </motion.button>
                   );
                 })}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => downloadCardSheetPdf(cardSize)}>
-                  <Printer className="h-4 w-4" /> Download {CARD_SIZES[cardSize].label} sheet
+                  <Printer className="h-4 w-4" /> {tr("Download sheet")}
                 </Button>
                 <Button variant="hero" onClick={downloadAssetPack}>
-                  <Package className="h-4 w-4" /> Download full assets pack
+                  <Package className="h-4 w-4" /> {tr("Download full assets pack")}
                 </Button>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Pack includes PNG + SVG + single-page PDF + the selected card sheet PDF + NFC setup
-                guide.
+                {tr(
+                  "Pack includes PNG + SVG + single-page PDF + the selected card sheet PDF + NFC setup guide.",
+                )}
               </p>
             </div>
           </motion.div>
@@ -516,26 +521,29 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                 <Nfc className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-lg font-semibold">Set up your NFC tap card</h2>
+                <h2 className="text-lg font-semibold">{tr("Set up your NFC tap card")}</h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Write your share URL to any NFC tag, sticker, or card and tap to share.
+                  {tr("Write your share URL to any NFC tag, sticker, or card and tap to share.")}
                 </p>
               </div>
             </div>
             <ol className="space-y-3 text-sm">
-              <Step n={1} title="Get an NFC tag">
-                NTAG213, NTAG215, or NTAG216 work with all phones. Cards, stickers, and keyrings all
-                work the same way.
+              <Step n={1} title={tr("Get an NFC tag")}>
+                {tr(
+                  "NTAG213, NTAG215, or NTAG216 work with all phones. Cards, stickers, and keyrings all work the same way.",
+                )}
               </Step>
-              <Step n={2} title="Install a free NFC writer app">
+              <Step n={2} title={tr("Install a free NFC writer app")}>
                 <span className="block text-muted-foreground">
-                  Android: <strong>NFC Tools</strong> by wakdev. iOS (XS or newer):{" "}
-                  <strong>NFC Tools</strong> on the App Store.
+                  {tr(
+                    "NFC Tools by wakdev, from the Play Store or the App Store (iPhone XS or newer).",
+                  )}
                 </span>
               </Step>
-              <Step n={3} title="Write your URL">
-                Open NFC Tools → <em>Write</em> → <em>Add record</em> → <em>URL / URI</em>. Paste
-                this link and hold your tag against the back of your phone.
+              <Step n={3} title={tr("Write your URL")}>
+                {tr(
+                  "Open NFC Tools → Write → Add record → URL / URI. Paste this link and hold your tag against the back of your phone.",
+                )}
                 <span className="mt-2 flex items-center gap-2 rounded-xl bg-secondary/60 p-2 pl-3">
                   <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
                     {nfcUrl}
@@ -545,21 +553,22 @@ Prepared for ${displayName ?? username} — ${new Date().toLocaleDateString()}
                     size="sm"
                     onClick={() => {
                       navigator.clipboard.writeText(nfcUrl!);
-                      toast.success("NFC link copied");
+                      toast.success(tr("NFC link copied"));
                     }}
                   >
-                    <Copy className="h-4 w-4" /> Copy
+                    <Copy className="h-4 w-4" /> {tr("Copy")}
                   </Button>
                 </span>
               </Step>
-              <Step n={4} title="(Optional) Lock the tag">
-                In NFC Tools, choose <em>Lock tag</em> to make the URL permanent so it can't be
-                overwritten.
+              <Step n={4} title={tr("(Optional) Lock the tag")}>
+                {tr(
+                  "In NFC Tools, choose Lock tag. After that nobody can change the link, not even you.",
+                )}
               </Step>
-              <Step n={5} title="Test it">
+              <Step n={5} title={tr("Test it")}>
                 <span className="inline-flex items-center gap-1">
-                  <Smartphone className="h-3.5 w-3.5" /> Hold a phone near the tag — your profile
-                  opens instantly.
+                  <Smartphone className="h-3.5 w-3.5" />{" "}
+                  {tr("Hold a phone near the tag — your profile opens instantly.")}
                 </span>
               </Step>
             </ol>

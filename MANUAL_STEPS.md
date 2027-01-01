@@ -1,13 +1,17 @@
 # Manual steps
 
-Everything from the earlier lists is done. What is left is only for the new **Pro ending emails**.
-It takes about ten minutes. Until you do it, no reminder is sent and everything else works as before.
+What is left is for the **emails**, **more than one card** and a **security fix**. It takes about
+fifteen minutes. Until you do it, no email is sent, nobody can add a second card, and everything else
+works as before.
 
-- [ ] Run the SQL (step 1)
+- [ ] **Run the two SQL parts (step 1). Do this one soon:** the second part closes a hole that lets
+      any signed-in user give themselves Pro for free
 - [ ] Add `CRON_SECRET` in Vercel and check the email settings (step 2)
-- [ ] Deploy `main` again and check the daily job (step 3)
+- [ ] Deploy `main` again and check the two email jobs (step 3)
 
 ## 1. Run the SQL in Supabase
+
+### Part 1: Pro ending emails
 
 Open your project on [supabase.com](https://supabase.com/dashboard) → **SQL Editor** → **New query**,
 paste all of this and press **Run**. It is safe to run twice.
@@ -40,6 +44,31 @@ WHERE pro_until > now() AND pro_until <= now() + interval '3 days'
 ORDER BY pro_until;
 ```
 
+### Part 2: more cards, weekly email and the security fix
+
+1. Open [the SQL file on GitHub](https://github.com/0xZahidp/MyTapCard/blob/main/supabase/migrations/20270101010000_cards_and_weekly_email.sql)
+   and use the **Copy raw file** button. If the link doesn't open, the branch isn't merged into
+   `main` yet. On your PC it is
+   `supabase/migrations/20270101010000_cards_and_weekly_email.sql`.
+2. In Supabase: **SQL Editor** → **New query**, paste **all** of it and press **Run**. It is safe to
+   run twice.
+
+Then check if someone already gave themselves Pro. This lists everyone who has Pro without an approved
+request or a completed payment:
+
+```sql
+SELECT p.username, p.display_name, p.is_pro, p.pro_until, p.created_at
+FROM public.profiles p
+WHERE p.owner_id = p.id
+  AND (p.is_pro OR p.pro_until > now() + interval '45 days')
+  AND NOT EXISTS (SELECT 1 FROM public.pro_requests r WHERE r.user_id = p.id AND r.status = 'approved')
+  AND NOT EXISTS (SELECT 1 FROM public.payments m WHERE m.user_id = p.id AND m.status = 'completed')
+ORDER BY p.pro_until DESC NULLS FIRST;
+```
+
+People you gave Pro yourself on the Admin page are in this list too. You can take Pro away on the same
+page.
+
 ## 2. Settings in Vercel
 
 Open your project on [vercel.com](https://vercel.com/dashboard) → **Settings** →
@@ -64,13 +93,24 @@ to send.
 ## 3. Deploy and check
 
 1. **Deployments** → newest one for `main` → **Redeploy**. New settings only work after that.
-2. **Settings** → **Cron Jobs** should list `/api/cron/pro-reminders`. It runs every day around
-   10 in the morning in Dhaka.
-3. Press **Run** there to try it right away. **This sends real emails** to everyone in the list from
-   step 1. Then look at **Logs**. A good run says something like
+2. **Settings** → **Cron Jobs** should list two jobs: `/api/cron/pro-reminders` runs every day
+   around 10 in the morning in Dhaka, and `/api/cron/weekly-summary` on Sunday, Monday and Tuesday
+   around 9.
+3. Press **Run** there to try one right away. **This sends real emails**: the first one to everyone in
+   the list from step 1, the second one to everyone whose card had visitors last week. Then look at
+   **Logs**. A good run says something like
    `[pro-reminders] {"sent":2,"skipped":0,"failed":0,"left":0}`.
 
-How it works:
+How the weekly email works:
+
+- It counts Sunday to Saturday: views, link taps and saved contacts, for all cards of one person in
+  one email. Nobody gets an email about a week without visitors.
+- Everyone gets it at most once a week. Monday and Tuesday are only for people Sunday didn't reach.
+- People turn it off with the link in the email or in **Settings**. That page also has the language.
+- Email services limit how many emails a free plan can send each day. Check yours in Resend or Brevo
+  before you have about a hundred active cards.
+
+How the Pro ending email works:
 
 - One email, three days before Pro or a trial ends, with a button to the Subscription page.
 - Someone who extends gets a new one only when the new date comes close.
@@ -81,8 +121,13 @@ Something badly wrong after a deployment? Open the previous one and choose **Ins
 
 ## 4. Check the site
 
-- [ ] On your card, tap **বাংলা** at the bottom. Read the text once: you know better than I do what
-      sounds natural. All of it is in `src/lib/text.ts`
+- [ ] Tap **বাংলা** in the menu and go through the pages once: you know better than I do what sounds
+      natural. The words are in `src/lib/dashboard-bn.ts` (signed-in pages), `src/lib/text.ts`
+      (card and sign-in) and `src/lib/email.server.ts` (emails)
+- [ ] With Pro: tap your photo or name at the top, choose **New card**, give it a username and open it
+- [ ] Send your card link to yourself on WhatsApp. The preview should show your photo, name and job
+      title. WhatsApp and Facebook remember old previews for a while. For Facebook, press **Scrape
+      Again** in the [Sharing Debugger](https://developers.facebook.com/tools/debug/)
 - [ ] Sign up, sign in, Google sign-in and "Forgot password" (packages were updated)
 - [ ] Links: delete a group, then tap **Undo**
 
@@ -143,9 +188,13 @@ The logos belong to the banks. They are only there to show which bank an account
 
 ## Good to know
 
-- **Language:** the public card and the sign-in pages are in English and Bangla. Visitors see the
-  language of their phone first, and the switch remembers their choice. The dashboard and the emails
-  are still in English.
+- **Language:** everything is in English and Bangla, except the home page and the Admin page. Those
+  are in English. People see the language of their phone first, and the switch remembers their choice.
+  The emails use the same language. The printed business card (PDF) stays in English.
+- **More than one card:** up to 5 for each account, with Pro. When Pro ends, the extra cards are hidden
+  but not deleted, and they come back with Pro. The Admin page shows one row for each person.
+- **Supabase CLI:** not needed. Don't run `supabase db push` on the live database: it was set up by
+  pasting SQL, so the CLI doesn't know what already ran and could run old files again.
 - On the card, only text from MyTapCard is translated. What people type themselves stays as it is.
 - **Don't run** the old file `20261129000000_international_payments.sql` again: it makes payment
   receipts public. If you ever do, run `20261231010000_private_payment_receipts.sql` after it.

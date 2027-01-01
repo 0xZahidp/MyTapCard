@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useTr } from "@/hooks/use-tr";
 
 export type CardThemeId =
   | "midnight"
@@ -333,6 +334,7 @@ export function BusinessCardStudio({
   userId,
   onPhoneUpdate,
 }: BusinessCardStudioProps) {
+  const { tr } = useTr();
   const [themeId, setThemeId] = useState<CardThemeId>("midnight");
   const [isFlipped, setIsFlipped] = useState(false);
   const [showPhone, setShowPhone] = useState(Boolean(initialPhone?.trim()));
@@ -344,13 +346,15 @@ export function BusinessCardStudio({
   // Editable details for card preview & export
   const [name, setName] = useState(displayName || username || "Your Name");
   const [title, setTitle] = useState(
-    bio && bio.length < 50 ? bio : "Digital Identity & Contact Card"
+    bio && bio.length < 50 ? bio : "Digital Identity & Contact Card",
   );
   // Phone starts from initialPhone without falling back to any fake dummy number!
   const [phone, setPhone] = useState(initialPhone?.trim() || "");
-  const [email, setEmail] = useState(initialEmail || (username ? `${username}@mytapcard.space` : ""));
+  const [email, setEmail] = useState(
+    initialEmail || (username ? `${username}@mytapcard.space` : ""),
+  );
   const [website, setWebsite] = useState(
-    initialWebsite || (username ? `mytapcard.space/${username}` : "mytapcard.space")
+    initialWebsite || (username ? `mytapcard.space/${username}` : "mytapcard.space"),
   );
 
   useEffect(() => {
@@ -373,24 +377,21 @@ export function BusinessCardStudio({
         .maybeSingle();
 
       if (existingLink) {
-        await supabase
-          .from("links")
-          .update({ value: phone.trim() })
-          .eq("id", existingLink.id);
+        await supabase.from("links").update({ value: phone.trim() }).eq("id", existingLink.id);
       } else {
         await supabase.from("links").insert({
           user_id: userId,
           type: "phone",
-          label: "Phone",
+          label: tr("Phone"),
           value: phone.trim(),
           position: 0,
         });
       }
       setShowPhone(true);
       onPhoneUpdate?.(phone.trim());
-      toast.success("Phone number saved to your account!");
+      toast.success(tr("Phone number saved to your account!"));
     } catch (err: any) {
-      toast.error(err?.message || "Failed to save phone number");
+      toast.error(err?.message || tr("Failed to save phone number"));
     } finally {
       setSavingPhone(false);
     }
@@ -437,10 +438,10 @@ export function BusinessCardStudio({
       await renderPdfBack(pdf, 0, 0, CARD_W, CARD_H, theme, qrDataUrl);
 
       pdf.save(`mytapcard-${username}-business-card.pdf`);
-      toast.success("Print-Ready Business Card PDF downloaded!");
+      toast.success(tr("Print-Ready Business Card PDF downloaded!"));
     } catch (err) {
       console.error(err);
-      toast.error("Failed to generate PDF. Please try again.");
+      toast.error(tr("Failed to generate PDF. Please try again."));
     } finally {
       setIsExporting(false);
     }
@@ -471,7 +472,7 @@ export function BusinessCardStudio({
       pdf.text(
         `MyTapCard Printable Sheet — 10 Cards (CR80 Standard 85.6×54 mm) — ${username}`,
         marginX,
-        8
+        8,
       );
 
       let count = 0;
@@ -496,11 +497,7 @@ export function BusinessCardStudio({
       pdf.addPage("a4", "portrait");
       pdf.setFontSize(8);
       pdf.setTextColor(148, 163, 184);
-      pdf.text(
-        `MyTapCard Printable Sheet — Reverse Side (QR Codes) — ${username}`,
-        marginX,
-        8
-      );
+      pdf.text(`MyTapCard Printable Sheet — Reverse Side (QR Codes) — ${username}`, marginX, 8);
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -519,24 +516,17 @@ export function BusinessCardStudio({
       }
 
       pdf.save(`mytapcard-${username}-printable-a4-sheet.pdf`);
-      toast.success("Printable A4 Card Sheet downloaded!");
+      toast.success(tr("Printable A4 Card Sheet downloaded!"));
     } catch (err) {
       console.error(err);
-      toast.error("Failed to generate sheet PDF.");
+      toast.error(tr("Failed to generate sheet PDF."));
     } finally {
       setIsExporting(false);
     }
   }
 
   // 3. Render PDF Front
-  function renderPdfFront(
-    pdf: jsPDF,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    t: CardTheme
-  ) {
+  function renderPdfFront(pdf: jsPDF, x: number, y: number, w: number, h: number, t: CardTheme) {
     // Background fill
     pdf.setFillColor(t.pdfBg[0], t.pdfBg[1], t.pdfBg[2]);
     pdf.roundedRect(x, y, w, h, CARD_RADIUS, CARD_RADIUS, "F");
@@ -616,7 +606,7 @@ export function BusinessCardStudio({
     w: number,
     h: number,
     t: CardTheme,
-    qrUrl: string
+    qrUrl: string,
   ) {
     // Background fill
     pdf.setFillColor(t.pdfBackBg[0], t.pdfBackBg[1], t.pdfBackBg[2]);
@@ -771,7 +761,7 @@ export function BusinessCardStudio({
       }
 
       const blob = await new Promise<Blob | null>((res) =>
-        canvas.toBlob((b) => res(b), "image/png")
+        canvas.toBlob((b) => res(b), "image/png"),
       );
       if (blob) {
         const url = URL.createObjectURL(blob);
@@ -780,11 +770,11 @@ export function BusinessCardStudio({
         a.download = `mytapcard-${username}-${side}-300dpi.png`;
         a.click();
         URL.revokeObjectURL(url);
-        toast.success(`High-Res ${side.toUpperCase()} PNG downloaded!`);
+        toast.success(tr("Picture downloaded"));
       }
     } catch (e) {
       console.error(e);
-      toast.error("Error generating PNG.");
+      toast.error(tr("Error generating PNG."));
     } finally {
       setIsExporting(false);
     }
@@ -800,7 +790,7 @@ export function BusinessCardStudio({
     y: number,
     w: number,
     h: number,
-    r: number
+    r: number,
   ) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -818,10 +808,10 @@ export function BusinessCardStudio({
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight">
             <CreditCard className="h-5 w-5 text-primary" />
-            Smart Business Card
+            {tr("Smart Business Card")}
           </h2>
           <p className="text-xs text-muted-foreground">
-            CR80 standard (85.6 × 54 mm) · Double-sided print &amp; NFC
+            {tr("CR80 standard (85.6 × 54 mm) · Double-sided print & NFC")}
           </p>
         </div>
 
@@ -833,7 +823,7 @@ export function BusinessCardStudio({
           className="gap-1.5 text-xs font-medium shadow-soft"
         >
           <RotateCw className="h-3.5 w-3.5" />
-          Flip {isFlipped ? "Front" : "Back"}
+          {isFlipped ? tr("Show front") : tr("Show back")}
         </Button>
       </div>
 
@@ -843,7 +833,7 @@ export function BusinessCardStudio({
           <div
             className="perspective-[1000px] max-w-full cursor-pointer"
             onClick={() => setIsFlipped(!isFlipped)}
-            title="Click card to flip"
+            title={tr("Click card to flip")}
           >
             <motion.div
               animate={{ rotateY: isFlipped ? 180 : 0 }}
@@ -909,10 +899,7 @@ export function BusinessCardStudio({
 
                 {/* Bottom Row: Contacts & Watermark */}
                 <div className="flex items-end justify-between border-t border-white/10 pt-3 text-[0.65rem] sm:text-xs">
-                  <div
-                    style={{ color: theme.frontSubtext }}
-                    className="space-y-0.5 leading-tight"
-                  >
+                  <div style={{ color: theme.frontSubtext }} className="space-y-0.5 leading-tight">
                     {showPhone && phone && phone.trim() ? (
                       <div className="flex items-center gap-1.5">
                         <Phone className="h-3 w-3 shrink-0" />
@@ -966,7 +953,7 @@ export function BusinessCardStudio({
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
-                      alt="Business card QR"
+                      alt={tr("Business card QR")}
                       className="h-24 w-24 rounded-lg object-contain sm:h-28 sm:w-28"
                     />
                   ) : (
@@ -982,11 +969,8 @@ export function BusinessCardStudio({
                   >
                     mytapcard.space/@{username}
                   </p>
-                  <p
-                    style={{ color: theme.frontSubtext }}
-                    className="text-[0.65rem] opacity-80"
-                  >
-                    iPhone &amp; Android NFC Compatible
+                  <p style={{ color: theme.frontSubtext }} className="text-[0.65rem] opacity-80">
+                    iPhone & Android NFC Compatible
                   </p>
                 </div>
               </div>
@@ -995,8 +979,10 @@ export function BusinessCardStudio({
 
           <p className="mt-3 text-xs text-muted-foreground flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            <strong className="text-foreground">{isFlipped ? "Back Side" : "Front Side"}</strong>
-            <span className="opacity-60">· Click card to flip</span>
+            <strong className="text-foreground">
+              {isFlipped ? tr("Back Side") : tr("Front Side")}
+            </strong>
+            <span className="opacity-60">{tr("· Click card to flip")}</span>
           </p>
         </div>
 
@@ -1006,7 +992,7 @@ export function BusinessCardStudio({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Palette className="h-3.5 w-3.5 text-primary" /> Card Theme
+                <Palette className="h-3.5 w-3.5 text-primary" /> {tr("Card Theme")}
               </span>
               <span className="text-xs font-medium text-foreground">
                 {CARD_THEMES[themeId].name}
@@ -1061,14 +1047,14 @@ export function BusinessCardStudio({
           <div className="space-y-3 rounded-2xl border border-border/70 bg-card/60 p-4 shadow-soft">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <Sliders className="h-3.5 w-3.5 text-primary" /> Card Details
+                <Sliders className="h-3.5 w-3.5 text-primary" /> {tr("Card Details")}
               </span>
-              <span className="text-xs font-normal lowercase">live preview</span>
+              <span className="text-xs font-normal lowercase">{tr("live preview")}</span>
             </div>
 
             <div className="space-y-2.5">
               <div>
-                <label className="text-xs font-medium text-muted-foreground">Name</label>
+                <label className="text-xs font-medium text-muted-foreground">{tr("Name")}</label>
                 <input
                   type="text"
                   value={name}
@@ -1078,7 +1064,9 @@ export function BusinessCardStudio({
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground">Title / Role</label>
+                <label className="text-xs font-medium text-muted-foreground">
+                  {tr("Title / Role")}
+                </label>
                 <input
                   type="text"
                   value={title}
@@ -1090,7 +1078,7 @@ export function BusinessCardStudio({
               <div>
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                    <Phone className="h-3 w-3 text-primary" /> Phone Number
+                    <Phone className="h-3 w-3 text-primary" /> {tr("Phone Number")}
                   </label>
                   {phone.trim() && userId && (
                     <button
@@ -1099,7 +1087,11 @@ export function BusinessCardStudio({
                       disabled={savingPhone || phone === initialPhone}
                       className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
                     >
-                      {savingPhone ? "Saving…" : phone === initialPhone ? "✓ Synced" : "Save"}
+                      {savingPhone
+                        ? tr("Saving…")
+                        : phone === initialPhone
+                          ? tr("✓ Synced")
+                          : tr("Save")}
                     </button>
                   )}
                 </div>
@@ -1133,7 +1125,7 @@ export function BusinessCardStudio({
                 }`}
               >
                 <Phone className="h-3 w-3" />
-                Phone {showPhone && phone.trim() ? "On" : "Off"}
+                {tr("Phone")} {showPhone && phone.trim() ? tr("On") : tr("Off")}
               </button>
 
               <button
@@ -1147,7 +1139,7 @@ export function BusinessCardStudio({
                 }`}
               >
                 <Mail className="h-3 w-3" />
-                Email {showEmail && email.trim() ? "On" : "Off"}
+                {tr("Email")} {showEmail && email.trim() ? tr("On") : tr("Off")}
               </button>
 
               <button
@@ -1161,7 +1153,7 @@ export function BusinessCardStudio({
                 }`}
               >
                 <Globe className="h-3 w-3" />
-                Web {showWebsite && website.trim() ? "On" : "Off"}
+                {tr("Web")} {showWebsite && website.trim() ? tr("On") : tr("Off")}
               </button>
 
               <button
@@ -1174,7 +1166,7 @@ export function BusinessCardStudio({
                 }`}
               >
                 <Wifi className="h-3 w-3 rotate-90" />
-                NFC {showNfcLogo ? "On" : "Off"}
+                NFC {showNfcLogo ? tr("On") : tr("Off")}
               </button>
             </div>
           </div>
@@ -1189,7 +1181,7 @@ export function BusinessCardStudio({
               className="w-full gap-2 text-sm font-semibold shadow-elegant"
             >
               <Download className="h-4 w-4" />
-              Download PDF Card
+              {tr("Download PDF Card")}
             </Button>
 
             <div className="grid grid-cols-2 gap-2">
@@ -1201,7 +1193,7 @@ export function BusinessCardStudio({
                 className="gap-1.5 text-xs truncate"
               >
                 <Printer className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Print Sheet (10x)</span>
+                <span className="truncate">{tr("Print Sheet (10x)")}</span>
               </Button>
 
               <Button
@@ -1212,12 +1204,12 @@ export function BusinessCardStudio({
                 className="gap-1.5 text-xs truncate"
               >
                 <FileCheck className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Save PNG</span>
+                <span className="truncate">{tr("Save PNG")}</span>
               </Button>
             </div>
 
             <p className="text-center text-xs text-muted-foreground">
-              Vector PDF · 300 DPI PNG · 85.6 × 54 mm
+              {tr("Vector PDF · 300 DPI PNG · 85.6 × 54 mm")}
             </p>
           </div>
         </div>

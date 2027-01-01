@@ -6,14 +6,16 @@ import { Input } from "@/components/ui/input";
 import { LinkIcon } from "@/components/links/link-icon";
 import { detectLink, type DetectedLink } from "@/lib/detect-link";
 import { describeLink } from "@/lib/link-platforms";
+import { useTr } from "@/hooks/use-tr";
 
 /** Paste anything; the app works out what it is and shows it before adding. */
 export function QuickAdd({ onAdd }: { onAdd: (link: DetectedLink) => Promise<boolean> }) {
+  const { tr } = useTr();
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const found = detectLink(text);
-  const preview = found && describeLink(found);
+  const preview = found && describeLink(found, tr);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -28,14 +30,14 @@ export function QuickAdd({ onAdd }: { onAdd: (link: DetectedLink) => Promise<boo
       setText((await navigator.clipboard.readText()).trim());
     } catch {
       inputRef.current?.focus();
-      toast.info("Press and hold in the box, then choose Paste.");
+      toast.info(tr("Press and hold in the box, then choose Paste."));
     }
   }
 
   return (
     <form onSubmit={submit}>
       <label htmlFor="quick-add" className="text-sm font-semibold">
-        Add a link, phone or email
+        {tr("Add a link, phone or email")}
       </label>
       <div className="mt-2 flex gap-2">
         <Input
@@ -46,7 +48,7 @@ export function QuickAdd({ onAdd }: { onAdd: (link: DetectedLink) => Promise<boo
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="Paste it here"
+          placeholder={tr("Paste it here")}
           value={text}
           onChange={(event) => setText(event.target.value)}
           aria-describedby="quick-add-result"
@@ -54,11 +56,11 @@ export function QuickAdd({ onAdd }: { onAdd: (link: DetectedLink) => Promise<boo
         />
         {text ? (
           <Button type="submit" variant="hero" className="px-4" disabled={!found || saving}>
-            {saving ? <Loader2 className="animate-spin" /> : <Plus />} Add
+            {saving ? <Loader2 className="animate-spin" /> : <Plus />} {tr("Add")}
           </Button>
         ) : (
           <Button type="button" variant="outline" className="px-4" onClick={paste}>
-            <ClipboardPaste /> Paste
+            <ClipboardPaste /> {tr("Paste")}
           </Button>
         )}
       </div>
@@ -78,7 +80,7 @@ export function QuickAdd({ onAdd }: { onAdd: (link: DetectedLink) => Promise<boo
         ) : (
           text.trim().length > 3 && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Use a full link like instagram.com/yourname, a phone number or an email.
+              {tr("Use a full link like instagram.com/yourname, a phone number or an email.")}
             </p>
           )
         )}

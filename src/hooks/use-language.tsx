@@ -23,12 +23,23 @@ export const detectLanguage = createIsomorphicFn()
   })
   .client(() => pickLanguage(document.cookie, navigator.language));
 
-/** Only the public card and the sign-in pages are translated; the rest is still English. */
+/** Everything except the home page and the admin page. */
 export const isTranslated = (routeId: string | undefined) =>
-  routeId === "/$username" || !!routeId?.startsWith("/auth/");
+  routeId === "/$username" ||
+  !!routeId?.startsWith("/auth/") ||
+  (!!routeId?.startsWith("/_authenticated/") && routeId !== "/_authenticated/admin");
 
-const LanguageContext = createContext<{ lang: Language; setLang: (lang: Language) => void }>({
+interface LanguageState {
+  /** What to show here: always English on pages that aren't translated */
+  lang: Language;
+  /** What the person chose, whatever page this is */
+  chosen: Language;
+  setLang: (lang: Language) => void;
+}
+
+const LanguageContext = createContext<LanguageState>({
   lang: "en",
+  chosen: "en",
   setLang: () => {},
 });
 
@@ -39,22 +50,24 @@ export function LanguageProvider({
   initial: Language;
   children: ReactNode;
 }) {
-  const [lang, setLang] = useState(initial);
+  const [chosen, setChosen] = useState(initial);
   const translated = useRouterState({
     select: (state) => isTranslated(state.matches[state.matches.length - 1]?.routeId),
   });
 
+  const lang = translated ? chosen : "en";
+
   useEffect(() => {
-    document.documentElement.lang = translated ? lang : "en";
-  }, [lang, translated]);
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   function choose(next: Language) {
-    setLang(next);
+    setChosen(next);
     document.cookie = `${COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
   }
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang: choose }}>
+    <LanguageContext.Provider value={{ lang, chosen, setLang: choose }}>
       {children}
     </LanguageContext.Provider>
   );

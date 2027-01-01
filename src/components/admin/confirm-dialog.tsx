@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useTr } from "@/hooks/use-tr";
 
 export interface Confirmation {
   title: string;
@@ -29,6 +30,7 @@ export function ConfirmDialog({
   confirmation: Confirmation | null;
   onClose: () => void;
 }) {
+  const { tr } = useTr();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   // Kept while the dialog fades out, so its text doesn't disappear first
@@ -59,23 +61,23 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {shown?.askReason && (
           <div className="space-y-2">
-            <Label htmlFor="confirm-reason">Reason (optional, the customer sees it)</Label>
+            <Label htmlFor="confirm-reason">{tr("Reason (optional, the customer sees it)")}</Label>
             <Input
               id="confirm-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. The amount doesn't match"
+              placeholder={tr("e.g. The amount doesn't match")}
             />
           </div>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Go back</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{tr("Go back")}</AlertDialogCancel>
           <Button
             variant={shown?.destructive ? "destructive" : "hero"}
             disabled={busy}
             onClick={run}
           >
-            {busy ? "Working…" : shown?.action}
+            {busy ? tr("Working…") : shown?.action}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

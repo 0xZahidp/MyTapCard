@@ -1,4 +1,5 @@
 import { MyTapCardMark } from "@/components/brand/mytapcard-logo";
+import { useLanguage } from "@/hooks/use-language";
 import { cn } from "@/lib/utils";
 
 /** The logo as a loader: the card dips like a tap and its NFC waves light up. */
@@ -14,13 +15,8 @@ export function LogoLoader({ className }: { className?: string }) {
 }
 
 /** Fills the space of a page or section while its data loads. */
-export function PageLoader({
-  label = "Loading…",
-  fullScreen,
-}: {
-  label?: string;
-  fullScreen?: boolean;
-}) {
+export function PageLoader({ label, fullScreen }: { label?: string; fullScreen?: boolean }) {
+  const { lang } = useLanguage();
   return (
     <div
       role="status"
@@ -30,7 +26,7 @@ export function PageLoader({
       )}
     >
       <LogoLoader />
-      {label}
+      {label ?? (lang === "bn" ? "লোড হচ্ছে…" : "Loading…")}
     </div>
   );
 }

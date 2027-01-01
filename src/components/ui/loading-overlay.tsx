@@ -1,4 +1,5 @@
 import { LogoLoader } from "@/components/brand/logo-loader";
+import { useLanguage } from "@/hooks/use-language";
 
 import {
   createContext,
@@ -60,6 +61,7 @@ export function useGlobalLoading(loading: boolean, key: string) {
 }
 
 function GlobalLoadingOverlay({ visible }: { visible: boolean }) {
+  const { lang } = useLanguage();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const shouldShow = mounted && visible;
@@ -75,8 +77,12 @@ function GlobalLoadingOverlay({ visible }: { visible: boolean }) {
       <div className="relative flex min-w-40 items-center gap-3 rounded-2xl border border-border bg-card px-5 py-4 shadow-elegant">
         <LogoLoader className="h-11 w-11" />
         <div>
-          <div className="text-sm font-semibold text-foreground">Working on it</div>
-          <div className="text-xs text-muted-foreground">Please wait a moment…</div>
+          <div className="text-sm font-semibold text-foreground">
+            {lang === "bn" ? "কাজ চলছে" : "Working on it"}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {lang === "bn" ? "একটু অপেক্ষা করুন…" : "Please wait a moment…"}
+          </div>
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { fontCss, fontLinks } from "@/lib/fonts";
 import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { useProStatus } from "@/hooks/use-pro";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import { QuickAdd } from "@/components/links/quick-add";
 import { SortableList, type RowControls } from "@/components/links/sortable-row";
 import type { DetectedLink } from "@/lib/detect-link";
 import type { LinkRow } from "@/lib/link-platforms";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/links")({
   head: () => ({
@@ -55,7 +56,8 @@ interface Group {
   accent_to: string | null;
 }
 function LinksPage() {
-  const { user } = useAuth();
+  const { tr } = useTr();
+  const { cardId } = useCard();
   const { isPro, loading: proLoading } = useProStatus();
   const [groups, setGroups] = useState<Group[]>([]);
   const [links, setLinks] = useState<LinkRow[]>([]);
@@ -67,14 +69,13 @@ function LinksPage() {
   const saving = useRef<Promise<void>>(Promise.resolve());
 
   async function reload() {
-    if (!user) return;
     const [g, l, c] = await Promise.all([
-      supabase.from("link_groups").select("*").eq("user_id", user.id).order("position"),
-      supabase.from("links").select("*").eq("user_id", user.id).order("position"),
+      supabase.from("link_groups").select("*").eq("user_id", cardId).order("position"),
+      supabase.from("links").select("*").eq("user_id", cardId).order("position"),
       supabase
         .from("link_cards" as any)
         .select("*")
-        .eq("user_id", user.id)
+        .eq("user_id", cardId)
         .order("position"),
     ]);
     setGroups((g.data ?? []) as Group[]);
@@ -92,13 +93,12 @@ function LinksPage() {
     reload();
     window.addEventListener(LINKS_CHANGED, reload);
     return () => window.removeEventListener(LINKS_CHANGED, reload);
-  }, [user]);
+  }, [cardId]);
 
   async function addGroup() {
-    if (!user) return;
     const { error } = await supabase.from("link_groups").insert({
-      user_id: user.id,
-      title: "New group",
+      user_id: cardId,
+      title: tr("New group"),
       position: Math.max(-1, ...groups.map((g) => g.position)) + 1,
     });
     if (error) toast.error(error.message);
@@ -109,7 +109,6 @@ function LinksPage() {
     return Math.max(-1, ...scopeItems(groupId).map((item) => item.position)) + 1;
   }
   async function addLink(groupId: string | null, found?: DetectedLink) {
-    if (!user) return false;
     const existing =
       found &&
       links.find(
@@ -117,14 +116,14 @@ function LinksPage() {
       );
     if (existing) {
       setOpenId(existing.id);
-      toast.info("This link is already on your card.");
+      toast.info(tr("This link is already on your card."));
       return true;
     }
     await saving.current;
     const { data, error } = await supabase
       .from("links")
       .insert({
-        user_id: user.id,
+        user_id: cardId,
         group_id: groupId,
         label: found?.label ?? "",
         type: found?.type ?? "url",
@@ -141,17 +140,16 @@ function LinksPage() {
     await reload();
     // Open it only when there is something left to fill in or check
     setOpenId(!found || found.assumedCountry ? data.id : null);
-    if (found?.assumedCountry) toast.info("Check the country code of this number.");
-    else if (found) toast.success("Added to your card");
+    if (found?.assumedCountry) toast.info(tr("Check the country code of this number."));
+    else if (found) toast.success(tr("Added to your card"));
     return true;
   }
   async function addCard(groupId: string | null) {
-    if (!user) return;
     await saving.current;
     const { data, error } = await supabase
       .from("link_cards")
       .insert({
-        user_id: user.id,
+        user_id: cardId,
         group_id: groupId,
         kind: "note",
         content: "",
@@ -185,7 +183,7 @@ function LinksPage() {
         .filter((item) => savedPositions.current.get(item.id) !== item.position);
       const message = await savePositions(changed);
       if (message) {
-        toast.error(`Couldn't save the new order: ${message}`);
+        toast.error(tr("Couldn't save the new order: {error}", { error: message }));
         await reload();
         return;
       }
@@ -220,14 +218,14 @@ function LinksPage() {
     saving.current = saving.current.then(async () => {
       const { deleted, error } = await deleteGroupRows(id, index);
       if (error) {
-        toast.error(`Couldn't delete the group: ${error}`);
+        toast.error(tr("Couldn't delete the group: {error}", { error }));
         // Some of it may be gone already, so put that back
         const undone = await restoreGroup(deleted);
         await reload();
         if (!undone.error) return;
       }
       const count = deleted.links.length + deleted.cards.length;
-      showUndo(count ? `Group and ${count} item${count === 1 ? "" : "s"}` : "Group", () => {
+      showUndo(tr, count ? "Group and what was in it" : "Group", () => {
         const restored = saving.current.then(() => restoreGroup(deleted));
         saving.current = restored.then(() => undefined);
         return restored.then((result) => {
@@ -251,11 +249,11 @@ function LinksPage() {
         .delete()
         .eq("id", row.id);
       if (error) {
-        toast.error(`Couldn't delete it: ${error.message}`);
+        toast.error(tr("Couldn't delete it: {error}", { error: error.message }));
         await reload();
         return;
       }
-      showUndo(name, () => {
+      showUndo(tr, name, () => {
         const restored = saving.current.then(() => restoreItem({ table, row, index }));
         saving.current = restored.then(() => undefined);
         return restored.then(({ error, groupGone }) => {
@@ -327,9 +325,9 @@ function LinksPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Your links</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tr("Your links")}</h1>
         <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-          Tap a link to edit it. Drag the handle to change the order.
+          {tr("Tap a link to edit it. Drag the handle to change the order.")}
         </p>
       </header>
 
@@ -337,20 +335,20 @@ function LinksPage() {
         <QuickAdd onAdd={(found) => addLink(null, found)} />
         <div className="mt-3 grid grid-cols-3 gap-2 sm:flex [&>button]:px-2 sm:[&>button]:px-3">
           <Button variant="outline" size="sm" onClick={() => addLink(null)}>
-            <Pencil className="h-4 w-4" /> By hand
+            <Pencil className="h-4 w-4" /> {tr("By hand")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => addCard(null)}>
-            <Sticker className="h-4 w-4" /> Text card
+            <Sticker className="h-4 w-4" /> {tr("Text card")}
           </Button>
           <Button variant="outline" size="sm" onClick={addGroup}>
-            <FolderPlus className="h-4 w-4" /> Group
+            <FolderPlus className="h-4 w-4" /> {tr("Group")}
           </Button>
         </div>
       </section>
 
       {groups.length === 0 && ungrouped.length === 0 && (
         <p className="rounded-3xl border-2 border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No links yet. Paste your first one above.
+          {tr("No links yet. Paste your first one above.")}
         </p>
       )}
 
@@ -386,7 +384,7 @@ function LinksPage() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Delete group"
+                aria-label={tr("Delete group")}
                 onClick={() => deleteGroup(g.id)}
               >
                 <Trash2 className="h-4 w-4" />
@@ -396,10 +394,10 @@ function LinksPage() {
               {items.length > 0 && renderRows(items)}
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => addLink(g.id)}>
-                  <Plus className="h-4 w-4" /> Add link
+                  <Plus className="h-4 w-4" /> {tr("Add link")}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => addCard(g.id)}>
-                  <Sticker className="h-4 w-4" /> Add card
+                  <Sticker className="h-4 w-4" /> {tr("Add card")}
                 </Button>
               </div>
             </div>
@@ -407,7 +405,7 @@ function LinksPage() {
         );
       })}
 
-      {user && <LinkAnalytics isPro={isPro} userId={user.id} links={links} />}
+      <LinkAnalytics isPro={isPro} userId={cardId} links={links} />
     </div>
   );
 }
@@ -421,6 +419,7 @@ function GroupStyleControls({
   onChange: (id: string, p: Partial<Group>) => void;
   isPro: boolean;
 }) {
+  const { tr } = useTr();
   const swatch =
     group.accent_from && group.accent_to
       ? `linear-gradient(135deg, ${group.accent_from}, ${group.accent_to})`
@@ -429,19 +428,19 @@ function GroupStyleControls({
     <div className="flex items-center gap-1">
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" title="Group font">
+          <Button variant="ghost" size="icon" title={tr("Group font")}>
             <Type className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-52 p-2">
           <div className="mb-1 flex items-center justify-between px-1">
-            <span className="text-xs font-semibold text-muted-foreground">Group font</span>
+            <span className="text-xs font-semibold text-muted-foreground">{tr("Group font")}</span>
             {group.font_family && (
               <button
                 onClick={() => onChange(group.id, { font_family: null })}
                 className="text-xs font-medium text-muted-foreground hover:text-foreground"
               >
-                Reset
+                {tr("Reset")}
               </button>
             )}
           </div>
@@ -453,7 +452,7 @@ function GroupStyleControls({
                 className={`block w-full rounded-md px-3 py-2 text-left text-sm transition-smooth ${(group.font_family ?? "") === f.id ? "bg-secondary font-semibold" : "hover:bg-secondary/60"}`}
                 style={{ fontFamily: fontCss(f.id) }}
               >
-                {f.name}
+                {tr(f.name)}
               </button>
             ))}
           </div>
@@ -461,7 +460,7 @@ function GroupStyleControls({
       </Popover>
       <Popover>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" title="Group color">
+          <Button variant="ghost" size="icon" title={tr("Group color")}>
             <span
               className="h-4 w-4 rounded-full ring-1 ring-border"
               style={{ background: swatch }}
@@ -469,7 +468,7 @@ function GroupStyleControls({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-64 space-y-3 p-3">
-          <div className="text-xs font-semibold text-muted-foreground">Group color</div>
+          <div className="text-xs font-semibold text-muted-foreground">{tr("Group color")}</div>
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <input
@@ -481,16 +480,18 @@ function GroupStyleControls({
               <Input
                 value={group.accent_from ?? ""}
                 onChange={(e) => onChange(group.id, { accent_from: e.target.value || null })}
-                placeholder="Pick a color"
+                placeholder={tr("Pick a color")}
                 className="h-9"
               />
             </div>
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground">Gradient end</span>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {tr("Gradient end")}
+                </span>
                 {!isPro && (
                   <span className="rounded-full bg-gradient-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
-                    PRO
+                    {tr("PRO")}
                   </span>
                 )}
               </div>
@@ -506,7 +507,7 @@ function GroupStyleControls({
                   disabled={!isPro}
                   value={group.accent_to ?? ""}
                   onChange={(e) => onChange(group.id, { accent_to: e.target.value || null })}
-                  placeholder={isPro ? "Gradient end" : "Upgrade for gradient"}
+                  placeholder={isPro ? tr("Gradient end") : tr("Upgrade for gradient")}
                   className="h-9"
                 />
               </div>
@@ -518,7 +519,7 @@ function GroupStyleControls({
               variant="ghost"
               onClick={() => onChange(group.id, { accent_from: null, accent_to: null })}
             >
-              Reset
+              {tr("Reset")}
             </Button>
             <div className="h-9 w-20 rounded-md" style={{ background: swatch }} />
           </div>

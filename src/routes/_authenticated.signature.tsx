@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageLoader } from "@/components/brand/logo-loader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useCard } from "@/hooks/use-card";
 import { useProStatus } from "@/hooks/use-pro";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { buildSignatureHtml, buildSignatureText, type SignatureData } from "@/lib/email-signature";
 import { withSource } from "@/lib/visit-source";
+import { useTr } from "@/hooks/use-tr";
 
 export const Route = createFileRoute("/_authenticated/signature")({
   head: () => ({ meta: [{ title: "Email signature — MyTapCard" }] }),
@@ -27,21 +29,22 @@ const FIELDS = [
 ] as const;
 
 function SignaturePage() {
+  const { tr } = useTr();
   const { user } = useAuth();
+  const { cardId } = useCard();
   const { isPro, loading: proLoading } = useProStatus();
   const [data, setData] = useState<SignatureData | null>(null);
   const [showPhoto, setShowPhoto] = useState(true);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
     let active = true;
     Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("*").eq("id", cardId).maybeSingle(),
       supabase
         .from("links")
         .select("type, value")
-        .eq("user_id", user.id)
+        .eq("user_id", cardId)
         .in("type", ["phone", "email"])
         .eq("hidden", false)
         .order("position"),
@@ -53,7 +56,7 @@ function SignaturePage() {
           title: profile.job_title ?? "",
           company: profile.company ?? "",
           phone: links?.find((link) => link.type === "phone")?.value ?? "",
-          email: links?.find((link) => link.type === "email")?.value ?? user.email ?? "",
+          email: links?.find((link) => link.type === "email")?.value ?? user?.email ?? "",
           // Always the main domain: a signature stays in people's inboxes for years.
           cardUrl: withSource(`https://mytapcard.space/${profile.username}`, "email"),
           photoUrl: profile.avatar_url,
@@ -65,7 +68,7 @@ function SignaturePage() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, cardId]);
 
   const signature = useMemo(
     () => (data ? { ...data, photoUrl: showPhoto ? data.photoUrl : null } : null),
@@ -82,18 +85,18 @@ function SignaturePage() {
           "text/plain": new Blob([buildSignatureText(signature)], { type: "text/plain" }),
         }),
       ]);
-      toast.success("Signature copied. Paste it into your email settings.");
+      toast.success(tr("Signature copied. Paste it into your email settings."));
     } catch {
-      toast.error("This browser blocked copying. Use “Copy HTML” instead.");
+      toast.error(tr("This browser blocked copying. Use “Copy HTML” instead."));
     }
   }
 
   async function copyHtml() {
     try {
       await navigator.clipboard.writeText(html);
-      toast.success("HTML copied");
+      toast.success(tr("HTML copied"));
     } catch {
-      toast.error("This browser blocked copying.");
+      toast.error(tr("This browser blocked copying."));
     }
   }
 
@@ -102,23 +105,25 @@ function SignaturePage() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-bold sm:text-3xl">Email signature</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">{tr("Email signature")}</h1>
         <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-          Put your card at the bottom of every email you send.
+          {tr("Put your card at the bottom of every email you send.")}
         </p>
       </header>
 
       {!data ? (
         <div className="rounded-3xl border border-dashed border-border bg-card p-8 text-center">
-          <p className="text-muted-foreground">Set a username first, so your card has a link.</p>
+          <p className="text-muted-foreground">
+            {tr("Set a username first, so your card has a link.")}
+          </p>
           <Button asChild variant="hero" className="mt-4">
-            <Link to="/profile">Set username</Link>
+            <Link to="/profile">{tr("Set username")}</Link>
           </Button>
         </div>
       ) : (
         <>
           <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
-            <h2 className="text-base font-semibold">Preview</h2>
+            <h2 className="text-base font-semibold">{tr("Preview")}</h2>
             <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-white p-4">
               {/* Safe: buildSignatureHtml escapes every value it inserts. */}
               <div dangerouslySetInnerHTML={{ __html: html }} />
@@ -127,16 +132,16 @@ function SignaturePage() {
               {isPro ? (
                 <>
                   <Button variant="hero" onClick={copySignature}>
-                    <Copy /> Copy signature
+                    <Copy /> {tr("Copy signature")}
                   </Button>
                   <Button variant="outline" onClick={copyHtml}>
-                    <Code /> Copy HTML
+                    <Code /> {tr("Copy HTML")}
                   </Button>
                 </>
               ) : (
                 <Button asChild variant="hero">
                   <Link to="/subscription">
-                    <Crown /> Upgrade to Pro to copy it
+                    <Crown /> {tr("Upgrade to Pro to copy it")}
                   </Link>
                 </Button>
               )}
@@ -144,25 +149,25 @@ function SignaturePage() {
           </section>
 
           <section className="rounded-3xl border border-border bg-card p-4 shadow-soft sm:p-6">
-            <h2 className="text-base font-semibold">Details</h2>
+            <h2 className="text-base font-semibold">{tr("Details")}</h2>
             <p className="text-sm text-muted-foreground">
-              Changes here only affect this signature, not your card.
+              {tr("Changes here only affect this signature, not your card.")}
             </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {FIELDS.map((field) => (
                 <div key={field.key} className="space-y-2">
-                  <Label htmlFor={`signature-${field.key}`}>{field.label}</Label>
+                  <Label htmlFor={`signature-${field.key}`}>{tr(field.label)}</Label>
                   <Input
                     id={`signature-${field.key}`}
                     type={field.type}
-                    placeholder={field.placeholder}
+                    placeholder={field.placeholder && tr(field.placeholder)}
                     value={data[field.key]}
                     onChange={(e) => setData({ ...data, [field.key]: e.target.value })}
                   />
                 </div>
               ))}
               <div className="space-y-2">
-                <Label htmlFor="signature-color">Color</Label>
+                <Label htmlFor="signature-color">{tr("Color")}</Label>
                 <input
                   id="signature-color"
                   type="color"
@@ -175,9 +180,11 @@ function SignaturePage() {
             {data.photoUrl && (
               <label className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-secondary/50 p-4">
                 <span>
-                  <span className="block text-sm font-medium">Show my photo</span>
+                  <span className="block text-sm font-medium">{tr("Show my photo")}</span>
                   <span className="block text-xs text-muted-foreground">
-                    Some older versions of Outlook can't show it. Turn it off if it looks broken.
+                    {tr(
+                      "Some older versions of Outlook can't show it. Turn it off if it looks broken.",
+                    )}
                   </span>
                 </span>
                 <Switch checked={showPhoto} onCheckedChange={setShowPhoto} />
@@ -186,14 +193,16 @@ function SignaturePage() {
           </section>
 
           <section className="rounded-3xl border border-border bg-card p-4 text-sm shadow-soft sm:p-6">
-            <h2 className="text-base font-semibold">How to add it</h2>
+            <h2 className="text-base font-semibold">{tr("How to add it")}</h2>
             <p className="mt-2 text-muted-foreground">
-              <strong className="text-foreground">Gmail (on a computer):</strong> Settings → See all
-              settings → General → Signature → Create new, then paste and save.
+              <strong className="text-foreground">{tr("Gmail (on a computer):")}</strong>{" "}
+              {tr(
+                "Settings → See all settings → General → Signature → Create new, then paste and save.",
+              )}
             </p>
             <p className="mt-2 text-muted-foreground">
-              <strong className="text-foreground">Outlook:</strong> open Settings, search for
-              “signature”, then paste and save.
+              <strong className="text-foreground">{tr("Outlook:")}</strong>{" "}
+              {tr("open Settings, search for “signature”, then paste and save.")}
             </p>
           </section>
         </>
