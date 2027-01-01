@@ -183,9 +183,7 @@ async function handleVerifyBinance(request: Request): Promise<Response> {
       });
     }
 
-    const finalTxId = String(
-      matchedTx.transactionId ?? matchedTx.orderId ?? submittedTxId,
-    ).trim();
+    const finalTxId = String(matchedTx.transactionId ?? matchedTx.orderId ?? submittedTxId).trim();
     const verifiedAt = new Date().toISOString();
 
     const { data: updated, error: updateErr } = await supabaseAdmin

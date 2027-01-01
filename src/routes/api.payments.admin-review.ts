@@ -25,9 +25,10 @@ async function notifyClientPaymentResult(params: {
     const email = data?.user?.email;
     if (!email) return;
 
-    const appUrl = (
-      process.env.VITE_PUBLIC_BASE_URL?.trim() || "https://mytapcard.space"
-    ).replace(/\/+$/, "");
+    const appUrl = (process.env.VITE_PUBLIC_BASE_URL?.trim() || "https://mytapcard.space").replace(
+      /\/+$/,
+      "",
+    );
 
     if (params.action === "approve") {
       const subject = `Payment approved (${params.orderId}) — MyTapCard Pro is active`;

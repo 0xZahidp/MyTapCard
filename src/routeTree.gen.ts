@@ -29,6 +29,7 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-pas
 import { Route as AuthLoginRouteImport } from './routes/auth.login'
 import { Route as AuthRegisterRouteImport } from './routes/auth.register'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
+import { Route as ApiAccountDeleteRouteImport } from './routes/api.account.delete'
 import { Route as ApiCronProRemindersRouteImport } from './routes/api.cron.pro-reminders'
 import { Route as ApiCronWeeklySummaryRouteImport } from './routes/api.cron.weekly-summary'
 import { Route as ApiPaymentsAdminReviewRouteImport } from './routes/api.payments.admin-review'
@@ -136,6 +137,11 @@ const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
   path: '/auth/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountDeleteRoute = ApiAccountDeleteRouteImport.update({
+  id: '/api/account/delete',
+  path: '/api/account/delete',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronProRemindersRoute = ApiCronProRemindersRouteImport.update({
   id: '/api/cron/pro-reminders',
   path: '/api/cron/pro-reminders',
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
   '/api/cron/weekly-summary': typeof ApiCronWeeklySummaryRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
   '/api/cron/weekly-summary': typeof ApiCronWeeklySummaryRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/api/account/delete': typeof ApiAccountDeleteRoute
   '/api/cron/pro-reminders': typeof ApiCronProRemindersRoute
   '/api/cron/weekly-summary': typeof ApiCronWeeklySummaryRoute
   '/api/payments/admin-review': typeof ApiPaymentsAdminReviewRoute
@@ -273,6 +282,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
+    | '/api/account/delete'
     | '/api/cron/pro-reminders'
     | '/api/cron/weekly-summary'
     | '/api/payments/admin-review'
@@ -300,6 +310,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
+    | '/api/account/delete'
     | '/api/cron/pro-reminders'
     | '/api/cron/weekly-summary'
     | '/api/payments/admin-review'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/auth/login'
     | '/auth/register'
     | '/auth/reset-password'
+    | '/api/account/delete'
     | '/api/cron/pro-reminders'
     | '/api/cron/weekly-summary'
     | '/api/payments/admin-review'
@@ -346,6 +358,7 @@ export interface RootRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  ApiAccountDeleteRoute: typeof ApiAccountDeleteRoute
   ApiCronProRemindersRoute: typeof ApiCronProRemindersRoute
   ApiCronWeeklySummaryRoute: typeof ApiCronWeeklySummaryRoute
   ApiPaymentsAdminReviewRoute: typeof ApiPaymentsAdminReviewRoute
@@ -496,6 +509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/account/delete': {
+      id: '/api/account/delete'
+      path: '/api/account/delete'
+      fullPath: '/api/account/delete'
+      preLoaderRoute: typeof ApiAccountDeleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/pro-reminders': {
       id: '/api/cron/pro-reminders'
       path: '/api/cron/pro-reminders'
@@ -583,6 +603,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
+  ApiAccountDeleteRoute: ApiAccountDeleteRoute,
   ApiCronProRemindersRoute: ApiCronProRemindersRoute,
   ApiCronWeeklySummaryRoute: ApiCronWeeklySummaryRoute,
   ApiPaymentsAdminReviewRoute: ApiPaymentsAdminReviewRoute,
